@@ -1,4 +1,5 @@
-import {network,scan,clean,size,sample,transmux,nativeFile} from './media.js'
+import {network,scan,clean,size,sample,transmux,nativeFile,safe,label} from './media.js?v=2.4.0'
+import {shortcutCode} from './safari.js?v=2.4.0'
 import {cleanup,openTemp} from './storage.js'
 
 const $=id=>document.getElementById(id)
@@ -34,10 +35,23 @@ theme()
 $('convert').checked=pref('convert')!=='false'
 $('convert').onchange=()=>pref('convert',$('convert').checked)
 function sheet(id,title){
-  for(const panel of ['preferences','guide','limits'])$(panel).hidden=panel!==id
+  for(const panel of ['preferences','guide','limits','shortcut'])$(panel).hidden=panel!==id
   $('sheetTitle').textContent=title
   if(!$('sheet').open)$('sheet').showModal()
   $('sheet').scrollTop=0
+}
+$('safari').onclick=()=>sheet('shortcut','Safari 掃描')
+$('code').value=shortcutCode
+$('copyCode').disabled=false
+$('copyCode').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(shortcutCode)
+    $('copyCode').textContent='已複製 · 貼入捷徑'
+  }catch{
+    $('code').parentElement.open=true
+    $('code').select()
+    $('copyCode').textContent='請長按程式碼複製'
+  }
 }
 $('settings').onclick=()=>sheet('preferences','偏好設定')
 $('install').onclick=$('how').onclick=()=>sheet('guide','加入 iPhone 主畫面')
@@ -109,7 +123,15 @@ function show(items,source){
   for(const item of list){
     const row=make('div','','item'), wrap=make('span')
     wrap.append(make('b',item.title),make('small',item.info))
-    if(item.expand){
+    const large=item.length>96*1024**2&&nativeFile(item.preview)
+    if(large){
+      const link=make('a','長按下載')
+      link.href=large.href
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      wrap.append(make('small','超過 96 MB · Safari 可直接儲存 · '+large.hostname))
+      row.append(wrap,link)
+    }else if(item.expand){
       row.append(wrap,button(item.page?'檢查':'展開',()=>analyse(item.expand,undefined,true)))
     }else{
       const box=make('input'),name=make('input')
@@ -176,7 +198,7 @@ async function batchScan(base,signal){
   out.summary='可選 '+out.filter(x=>!x.expand).length+' 項 · 未能確認 '+failed+' 項'
   return out
 }
-$('back').onclick=()=>{message();show(...history.pop())}
+$('back').onclick=()=>{message();$('native').hidden=true;show(...history.pop())}
 function reset(){
   analysis?.abort()
   list=[]
@@ -201,10 +223,40 @@ function offerNative(input){
   $('originFile').textContent=u.hostname+' · '+u.pathname.split('.').pop().toUpperCase()
   $('native').hidden=false
 }
+function receive(value){
+  if(!value.startsWith('SCATTR1:')){
+    $('url').value=value
+    reset()
+    return
+  }
+  $('url').value=''
+  reset()
+  let urls
+  try{
+    if(value.length>600000)throw Error()
+    const raw=JSON.parse(value.slice(8))
+    if(!Array.isArray(raw)||raw.length>60)throw Error()
+    urls=[...new Set(raw.flatMap(v=>{
+      if(typeof v!=='string')return []
+      try{return [safe(v)]}catch{return []}
+    }))]
+  }catch{return message('掃描結果不完整，請重新執行捷徑。',true)}
+  if(!urls.length)return message('未發現支援嘅來源。請先播放幾秒，再分享網頁。',true)
+  const items=urls.map(url=>({
+    expand:url,title:url===sample('tide.m3u8')?'潮汐':url===sample('chime.mp3')?'晨鐘':label(url),
+    info:'Safari · '+new URL(url).hostname
+  }))
+  show(items,urls[0])
+  message('已匯入 '+items.length+' 個候選。核對網域後再展開，智能掃描只檢查第一個網域。')
+}
+$('url').onpaste=e=>{
+  const value=e.clipboardData?.getData('text/plain').trim()
+  if(value?.startsWith('SCATTR1:')){e.preventDefault();receive(value)}
+}
 $('url').oninput=reset
 $('clear').onclick=()=>{$('url').value='';reset();$('url').focus()}
 $('paste').onclick=async()=>{
-  try{$('url').value=(await navigator.clipboard.readText()).trim();reset()}
+  try{receive((await navigator.clipboard.readText()).trim())}
   catch{$('url').focus();message('請長按輸入欄貼上連結。')}
 }
 function scanning(on){
@@ -218,6 +270,7 @@ function scanning(on){
 async function analyse(input,text,expand=false,batch=false){
   if(analysis)return
   if(!expand)reset()
+  $('native').hidden=true
   if(expand&&history.length>=5)return message('清單層數太多，請直接輸入播放清單網址。',true)
   scanning(true)
   message('正在檢查來源…')
@@ -228,7 +281,7 @@ async function analyse(input,text,expand=false,batch=false){
     const items=batch?await batchScan(input,c.signal):await scan(input,c.signal,text)
     c.signal.throwIfAborted()
     if(!items.length)throw Error('無可用片源。')
-    if(items.length===1&&items[0].length>96*1024**2&&nativeFile(input)){
+    if(!batch&&items.length===1&&items[0].length>96*1024**2&&nativeFile(input)){
       offerNative(input)
       return message('檔案超出 96 MB，請改用 Safari 儲存。')
     }
@@ -242,7 +295,7 @@ async function analyse(input,text,expand=false,batch=false){
     else if(!c.signal.aborted){
       message(safeMessage(e),true)
       if(e.login)loginHint(input)
-      if(e.unreadable&&!expand&&!text)offerNative(input)
+      if(e.unreadable&&!text)offerNative(input)
     }
     else message()
   }finally{
@@ -389,7 +442,32 @@ async function next(){
       if(parts)bar.value=Number(parts[1])/Number(parts[2])
       else if(percent)bar.value=Number(percent[1])/100
     }
-    await j.item.run({...network(signal),write:j.convert?transmux(temp.write):temp.write,
+    const net=network(signal)
+    // A failed segment has not reached the writer yet. Keep earlier segments in place.
+    const read=net.bytes
+    if(!j.item.live)net.bytes=async(...args)=>{
+      for(;;){
+        try{return await read(...args)}
+        catch(e){
+          if(!e.retry||signal.aborted)throw e
+          j.state.textContent='分段讀取失敗 · 已保留 '+size(j.total)+'，請檢查網絡'
+          const resume=button('繼續下載',()=>{},'primary')
+          j.tools.prepend(resume)
+          await new Promise(resolve=>{
+            const finish=()=>{
+              signal.removeEventListener('abort',finish)
+              resolve()
+            }
+            resume.onclick=finish
+            signal.addEventListener('abort',finish,{once:true})
+          })
+          resume.remove()
+          signal.throwIfAborted()
+          j.state.textContent='重試目前分段…'
+        }
+      }
+    }
+    await j.item.run({...net,write:j.convert?transmux(temp.write):temp.write,
       progress,stopped:()=>j.stop})
     signal.throwIfAborted()
     j.file=await temp.finish()

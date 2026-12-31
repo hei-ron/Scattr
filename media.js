@@ -10,7 +10,7 @@ export const sample = name => demo + name
 const isDemo = url => url.startsWith(demo) && /^(tide(?:\.m3u8|[012]\.ts)|chime\.mp3)$/.test(url.slice(demo.length))
 export const size = n => n >= MiB ? (n / MiB).toFixed(1)+' MB' : Math.ceil(n / 1024)+' KB'
 function fail(s){throw new Error(s)}
-function safe(url) {
+export function safe(url) {
   let u
   try { u = new URL(url) } catch { fail('請貼上完整 HTTPS 網址。') }
   u.hash = ''
@@ -78,7 +78,8 @@ async function request(url, signal, range, consume) {
         chunks.push(value)
         progress(n,length)
       }
-      if(!n || (range && n!==range.end-range.start+1))fail('分段大小不符或內容為空。')
+      if(!n || (range && n!==range.end-range.start+1) || (length && n!==length && /^(video|audio)\//.test(type)))
+        throw Object.assign(Error('分段大小不符或內容為空。'),{retry:true})
       const data=new Uint8Array(n)
       let off=0
       for(const chunk of chunks){data.set(chunk,off);off+=chunk.length}
@@ -196,8 +197,8 @@ function links(text,object,base,smart=false){
     }
   }
   if(!found.size&&login)throw Object.assign(Error('偵測到登入表格。請到原站登入，Scattr 無法沿用另一分頁嘅登入狀態。'),{login:true})
-  if(!found.size&&interactive)fail('發現可能嘅播放按鈕，但未提供連結。請喺原站播放，再用 Chrome 選定分頁偵測。')
-  if(!found.size)fail('搵唔到支援嘅影音連結。動態網頁請改用 Chrome 選定分頁偵測。')
+  if(!found.size&&interactive)fail('發現可能嘅播放按鈕，但未提供連結。請喺原站播放，再用 Safari 掃描或 Chrome 選定分頁偵測。')
+  if(!found.size)fail('搵唔到支援嘅影音連結。動態網頁請改用 Safari 掃描或 Chrome 選定分頁偵測。')
   const result=[...found.values()].map(({url,title,ext,page})=>page?
     {title,expand:url,page:true,info:'候選集數 · 尚未確認'}:Object.hasOwn(media,ext)?
     {...direct(url,ext),title}:{title,expand:url,info:ext.toUpperCase()+' · '+new URL(url).hostname})
