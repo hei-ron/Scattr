@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f6f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scattr">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self'; media-src 'self' blob:; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<title>Scattr · 影音下載</title>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></symbol>
+<symbol id="tray" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M4 12l-2 5v3h20v-3l-2-5M2 17h6l1 2h6l1-2h6"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5m-7 3v6m-3-3h6"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></symbol>
+</svg>
+<header>
+<div class="brand"><img src="./icon-180.png" alt="" width="39" height="39">Scattr</div>
+<nav aria-label="主選單">
+<button id="home" aria-pressed="true"><svg><use href="#link"/></svg>擷取</button>
+<button id="downloads" aria-pressed="false"><svg><use href="#tray"/></svg>下載項目<span id="count" hidden></span></button>
+</nav>
+<button class="round" id="settings" aria-label="偏好設定及私隱"><svg><use href="#tune"/></svg></button>
+</header>
+<main>
+<noscript>請開啟 JavaScript 以使用 Scattr。</noscript>
+<section id="start">
+<div class="hero">
+<img class="wave" src="./wave.webp" alt="">
+<div class="headline"><h1>儲存影音</h1><p>影片、音訊同直播，直接喺呢部裝置處理。</p></div>
+<form id="analyse" autocomplete="off">
+<div class="bar">
+<div class="input"><svg><use href="#link"/></svg><input required type="url" id="url" placeholder="貼上影音或網頁連結" maxlength="8192" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="影音或網頁連結">
+<button type="button" id="paste"><svg><use href="#clip"/></svg>貼上</button>
+<button type="button" id="clear" aria-label="清除連結" hidden><svg><use href="#close"/></svg></button></div>
+<button class="primary" id="go">分析連結</button>
+</div>
+<div class="aux">
+<button type="button" id="import"><svg><use href="#file"/></svg>匯入清單</button>
+<input id="local" type="file" accept=".m3u8,.mpd,.json,.html,.htm" hidden>
+<span>M3U8 · MPD · JSON · HTML</span>
+</div>
+</form>
+</div>
+<div id="msg" role="status"></div>
+<aside id="native" hidden>
+<b>直接影音檔案</b>
+<p>可長按連結，喺 Safari 揀「下載連結檔案」。來源網站可能按瀏覽器設定使用現有登入狀態，請核對網域同下載權限。</p>
+<a id="originFile" target="_blank" rel="noreferrer noopener" referrerpolicy="no-referrer"></a>
+</aside>
+<section id="results" hidden>
+<div class="line"><h2 id="resultTitle">分析結果</h2><button id="all">全選</button></div>
+<div class="panel" id="choices"></div>
+<div class="line actions"><button id="back" hidden>返回清單</button><button class="primary" id="add" disabled>加入下載</button></div>
+</section>
+<section id="samples">
+<div class="line"><h2>試用範例</h2><small>點選素材開始分析</small></div>
+<div class="panel">
+<button class="sample" data-name="tide.m3u8"><img src="./demo/tide.jpg" alt=""><span><b>潮汐</b><small>HLS 影片 · 360p · 0:06</small></span><svg><use href="#play"/></svg></button>
+<button class="sample" data-name="chime.mp3"><img src="./demo/chime.jpg" alt=""><span><b>晨鐘</b><small>MP3 音訊 · 0:06</small></span><svg><use href="#play"/></svg></button>
+</div>
+</section>
+<footer><button id="install"><svg><use href="#phone"/></svg>加入主畫面</button><button id="privacy"><svg><use href="#shield"/></svg>私隱與限制</button></footer>
+</section>
+<section id="queue" hidden>
+<div class="line"><h1>下載項目</h1><button id="removeDone">清除已完成</button></div>
+<p>完成後請按「儲存」或「分享」將檔案存入裝置。離開前請先儲存。</p>
+<p id="queueMsg" role="status"></p>
+<div class="panel" id="jobs"></div>
+<div id="empty" class="panel"><svg><use href="#tray"/></svg><h2>未有下載項目</h2><button id="begin">新增連結</button></div>
+</section>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+<div class="line"><h2 id="sheetTitle">偏好設定</h2><button id="done" class="round" aria-label="關閉"><svg><use href="#close"/></svg></button></div>
+<div id="preferences">
+<label class="line">外觀<select id="theme"><option value="auto">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
+<label class="line">將相容 TS 轉成 MP4<input id="convert" type="checkbox" checked></label>
+<p>適用於 H.264／AAC。轉換失敗可關閉此選項，重新下載原始 TS 檔。獨立聲畫軌會分開儲存。</p>
+<button id="help">私隱與限制</button> · <button id="how">加入主畫面</button>
+<p>Scattr Web 2.1.0 · <a href="./vendor/LICENSE" target="_blank" rel="noopener">mux.js 6.3.0</a></p>
+</div>
+<div id="guide" hidden>
+<ol><li>用 Safari 開啟呢個網站，登入獲授權嘅帳戶。</li><li>按「分享」，再揀「加入主畫面」。</li><li>如有「以網頁 App 開啟」，將佢打開，再按「加入」。</li></ol>
+<p>毋須連接電腦。下載同錄製期間請保持畫面開啟。加入主畫面後可能要再登入。</p>
+</div>
+<div id="limits" hidden>
+<h3>只處理獲授權、無加密嘅來源</h3>
+<p>連結直接由瀏覽器向來源請求，來源會見到你嘅網絡地址。唔會傳送來源網站嘅 Cookie 或讀取密碼。私人網站登入由託管服務管理。</p>
+<p>請勿貼上含密碼、私人存取碼或帳戶資料嘅連結。只匯入可信清單。離開後唔保留連結記錄。檔案可能暫存於裝置，並無額外加密，請儲存後清除。</p>
+<h3>可讀取範圍</h3>
+<p>來源要容許跨網站讀取（CORS）。網頁只分析靜態連結，唔會執行對方腳本。唔支援登入限制、DRM 或其他 App 嘅播放內容。</p>
+<p>直播只錄取開始後取得嘅完整 HLS 分段。請保持前景，切換 App、鎖屏、斷網或分段中斷可能令錄製失敗。</p>
+<p>單一直接檔案上限 96 MB，單段 32 MB。支援本機暫存時每項最多 2 GB，否則共用 128 MB 記憶體。實際容量視裝置而定。</p>
+</div>
+</dialog>
+<script src="./vendor/mux-mp4.min.js" defer></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

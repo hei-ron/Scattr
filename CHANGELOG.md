@@ -1,5 +1,10 @@
 # Scattr
 
+## 網站原始碼同步 / Website source import
+
+- 加入 2.1.0 開發階段的獨立手機網站、示範素材與第三方授權。 / Added the standalone mobile website from 2.1.0 development, demo assets and third-party license.
+- 新增雙語部署及限制說明，未啟用 GitHub Pages。桌面程式維持 2.0.0。 / Added bilingual deployment and limitations documentation. GitHub Pages remains disabled and desktop code remains at 2.0.0.
+
 ## 文件更新 / Documentation update
 
 - 中文 README 改為繁體中文書面語，整理功能、安裝與手機操作說明。 / Revised the Traditional Chinese README and installation layout.

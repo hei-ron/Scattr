@@ -1,5 +1,7 @@
 # Scattr
 
+> **獨立網站版本已加入儲存庫。** 請參閱 [網站原始碼與部署說明](web/README.md)。網站可透過 HTTPS 在手機瀏覽器獨立使用，無須安裝 Python、Windows 助手或進行電腦配對。下方的必要軟體表適用於 Windows 桌面版。桌面版在此儲存庫仍為 2.0.0。
+
 **Windows 影片下載助手與 Chrome 擴充功能**
 
 [繁體中文](README.md) · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
