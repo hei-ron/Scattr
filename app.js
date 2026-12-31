@@ -45,15 +45,26 @@ $('privacy').onclick=$('help').onclick=()=>sheet('limits','私隱與限制')
 $('done').onclick=()=>$('sheet').close()
 $('install').hidden=matchMedia('(display-mode: standalone)').matches || !!navigator.standalone
 function page(queue){
-  $('home').setAttribute('aria-pressed',!queue)
-  $('downloads').setAttribute('aria-pressed',queue)
+  for(const tab of [$('home'),$('downloads')]){
+    const current=(tab.id==='downloads')===queue
+    tab.setAttribute('aria-selected',current)
+    tab.tabIndex=current?0:-1
+  }
   $('start').hidden=queue
   $('queue').hidden=!queue
   if(!queue)document.querySelectorAll('#jobs video,#jobs audio').forEach(player=>player.pause())
   window.scrollTo(0,0)
 }
 $('downloads').onclick=()=>page(true)
-$('home').onclick=$('begin').onclick=()=>page(false)
+$('home').onclick=()=>page(false)
+$('begin').onclick=()=>{page(false);$('url').focus()}
+document.querySelector('nav').onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+  e.preventDefault()
+  const queue=e.key==='End'||(e.key!=='Home'&&e.target.id==='home')
+  page(queue)
+  $(queue?'downloads':'home').focus()
+}
 
 let analysis, list=[], history=[], selected=[], currentSource
 const message=(text='',error=false)=>{
@@ -240,6 +251,7 @@ $('add').onclick=()=>{
   selectedState()
   counts()
   page(true)
+  $('downloads').focus({preventScroll:true})
   next()
 }
 async function remove(j){
