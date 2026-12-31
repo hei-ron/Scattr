@@ -10,7 +10,7 @@ export const sample = name => demo + name
 const isDemo = url => url.startsWith(demo) && /^(tide(?:\.m3u8|[012]\.ts)|chime\.mp3)$/.test(url.slice(demo.length))
 export const size = n => n >= MiB ? (n / MiB).toFixed(1)+' MB' : Math.ceil(n / 1024)+' KB'
 function fail(s){throw new Error(s)}
-function safe(url) {
+export function safe(url) {
   let u
   try { u = new URL(url) } catch { fail('請貼上完整 HTTPS 網址。') }
   u.hash = ''
@@ -56,6 +56,7 @@ async function request(url, signal, range, consume) {
       headers:range ? {Range:'bytes='+range.start+'-'+range.end} : {}})
     if (!res.ok) {
       const e = new Error('來源回應 HTTP '+res.status+'，請確認連結有效同可公開讀取。')
+      e.login = res.status===401||res.status===403
       e.retry = [408,429,500,502,503,504].includes(res.status)
       throw e
     }
@@ -77,7 +78,8 @@ async function request(url, signal, range, consume) {
         chunks.push(value)
         progress(n,length)
       }
-      if(!n || (range && n!==range.end-range.start+1))fail('分段大小不符或內容為空。')
+      if(!n || (range && n!==range.end-range.start+1) || (length && n!==length && /^(video|audio)\//.test(type)))
+        throw Object.assign(Error('分段大小不符或內容為空。'),{retry:true})
       const data=new Uint8Array(n)
       let off=0
       for(const chunk of chunks){data.set(chunk,off);off+=chunk.length}
@@ -133,7 +135,7 @@ function direct(url, ext, length){
 }
 
 // Extract candidates without executing markup or fetching embedded resources.
-function links(text,object,base){
+function links(text,object,base,smart=false){
   const found=new Map()
   function add(value,title){
     if(typeof value!=='string'||found.size>=60||value.length>8192)return
@@ -142,8 +144,38 @@ function links(text,object,base){
       const ext=extOf(url)
       if(url===base || !(Object.hasOwn(media,ext)||manifests.includes(ext)) ||
           /(?:^|\/)(?:seg(?:ment)?|chunk|fragment|init|part)[-_]?\d*\./i.test(new URL(url).pathname))return
-      found.set(url,{url,title:typeof title==='string'?title.slice(0,100):label(url),ext})
+      if(!found.has(url))found.set(url,{url,title:typeof title==='string'&&title&&!/https?:|\?/.test(title)?title.slice(0,100):label(url),ext})
     }catch{}
+  }
+  let login=false,interactive=0
+  if(smart&&text){
+    // Template content never enters the document. No scripts, clicks, forms or remote images.
+    const tpl=document.createElement('template')
+    tpl.innerHTML=text
+    const root=tpl.content
+    login=!!root.querySelector('input[type=password],input[autocomplete="current-password"]')
+    const episode=/\b(?:ep(?:isode)?|lesson|chapter|part|season)\s*[.#:-]?\s*\d+|第\s*[零一二三四五六七八九十百\d]+\s*[集話課期章]|播放|\b(?:watch|play)\b/i
+    const nodes=root.querySelectorAll('a[href],button,[role=button],video,audio,source,[data-src],[data-video],[data-url],[data-href],[data-playlist]')
+    for(const node of Array.from(nodes).slice(0,2000)){
+      if(found.size>=60)break
+      const img=node.querySelector('img')
+      const name=(node.getAttribute('aria-label')||node.title||node.textContent.trim()||img?.alt||'').replace(/\s+/g,' ').slice(0,100)
+      const raw=node.getAttribute('data-video')||node.getAttribute('data-playlist')||node.getAttribute('data-src')||
+        node.getAttribute('data-url')||node.getAttribute('data-href')||node.getAttribute('href')||node.getAttribute('src')
+      const likely=episode.test(name)||!!img
+      if(!raw||raw.startsWith('#')||/^javascript:/i.test(raw)){if(likely)interactive++;continue}
+      try{
+        const url=safe(new URL(raw,base).href)
+        add(url,name)
+        if(found.has(url)||url===base||new URL(url).origin!==new URL(base).origin)continue
+        const u=new URL(url)
+        if(!likely&&!/\/(?:episodes?|lessons?|watch|videos?|play)\//i.test(u.pathname))continue
+        if(!/^\/(?:[\w.-]+\/)*[\w.-]*$/.test(u.pathname)||/delete|remove|logout|signout|purchase|order|cart|subscribe|payment|checkout|confirm|action|account/i.test(u.pathname))continue
+        if([...u.searchParams.keys()].some(k=>! /^(id|v|ep|episode|lesson|video|season|part)$/i.test(k)))continue
+        if(!/\/(?:episodes?|lessons?|chapters?|watch|videos?|play|courses?)(?:[./_-]|$)/i.test(u.pathname)&&!episode.test(name))continue
+        found.set(url,{url,title:name||label(url),page:true})
+      }catch{}
+    }
   }
   if(object){
     const todo=[object]
@@ -164,12 +196,18 @@ function links(text,object,base){
       if(found.size>=60)break
     }
   }
-  if(!found.size)fail('搵唔到支援嘅影音連結。動態網頁請改用 Chrome 選定分頁偵測。')
-  return [...found.values()].map(({url,title,ext})=>Object.hasOwn(media,ext)?
+  if(!found.size&&login)throw Object.assign(Error('偵測到登入表格。請到原站登入，Scattr 無法沿用另一分頁嘅登入狀態。'),{login:true})
+  if(!found.size&&interactive)fail('發現可能嘅播放按鈕，但未提供連結。請喺原站播放，再用 Safari 掃描或 Chrome 選定分頁偵測。')
+  if(!found.size)fail('搵唔到支援嘅影音連結。動態網頁請改用 Safari 掃描或 Chrome 選定分頁偵測。')
+  const result=[...found.values()].map(({url,title,ext,page})=>page?
+    {title,expand:url,page:true,info:'候選集數 · 尚未確認'}:Object.hasOwn(media,ext)?
     {...direct(url,ext),title}:{title,expand:url,info:ext.toUpperCase()+' · '+new URL(url).hostname})
+  result.login=login
+  result.interactive=interactive
+  return result
 }
 
-export async function scan(input,signal,localText){
+export async function scan(input,signal,localText,smart=true){
   const url=safe(input)
   let text=localText
   if(text===undefined){
@@ -193,7 +231,7 @@ export async function scan(input,signal,localText){
     if(tracks.length)return tracks
     return links('',obj,url)
   }
-  return links(text,null,url)
+  return links(text,null,url,smart)
 }
 
 // A TS segment must produce a stable set of tracks throughout the recording.

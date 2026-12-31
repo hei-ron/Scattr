@@ -1,5 +1,9 @@
 # Scattr 2.0.0
 
+**[Open Scattr Web](https://hei-ron.github.io/Scattr/)**
+
+The published site is **Web 2.4.0**, with Safari Shortcut scan imports, in-page recovery after segment failures and visible version information. Follow the site instructions to create the shortcut. Physical iPhone sharing, saving and full playback still need validation. Desktop code in this repository remains at 2.0.0.
+
 > **The standalone website is now included.** See [website source and deployment](web/README.md). Over HTTPS, it runs in a mobile browser without Python, the Windows helper or PC pairing. The prerequisites below apply to the desktop edition, which remains at 2.0.0 in this repository.
 
 **AI developed every first-party tool in Scattr**, including the Chrome extension, Windows helper, mobile remote, installer and tests. The project owner defined requirements, selected features and reviewed results. The third-party software listed below comes from its respective developers.

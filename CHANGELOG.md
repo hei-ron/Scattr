@@ -1,5 +1,12 @@
 # Scattr
 
+## Web 2.4.0
+
+- 同步已發佈網站至 main 的 web/dist。 / Synced the published website into main under web/dist.
+- Safari 捷徑掃描匯入，最多 60 個候選，經使用者確認後才發出請求。 / Safari Shortcut imports with up to 60 candidates and confirmation before requests.
+- 非直播分段失敗後可在同頁繼續，未支援關頁復原。 / Recover failed non-live segments within the same page, without recovery after closing.
+- 桌面程式維持 2.0.0，手機真機驗收仍待完成。 / Desktop remains at 2.0.0. Physical iPhone validation is pending.
+
 ## 網站原始碼同步 / Website source import
 
 - 加入 2.1.0 開發階段的獨立手機網站、示範素材與第三方授權。 / Added the standalone mobile website from 2.1.0 development, demo assets and third-party license.

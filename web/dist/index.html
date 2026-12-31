@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" href="./icon-192.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=2.4.0">
 <title>Scattr · 影音下載</title>
 </head>
 <body>
@@ -27,16 +27,16 @@
 <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></symbol>
 </svg>
 <header>
-<div class="brand"><img src="./icon-180.png" alt="" width="39" height="39">Scattr</div>
-<nav aria-label="主選單">
-<button id="home" aria-pressed="true"><svg><use href="#link"/></svg>擷取</button>
-<button id="downloads" aria-pressed="false"><svg><use href="#tray"/></svg>下載項目<span id="count" hidden></span></button>
+<div class="brand"><img src="./icon-180.png" alt="" width="39" height="39">Scattr <small>v2.4.0</small></div>
+<nav role="tablist" aria-label="主選單">
+<button role="tab" id="home" aria-controls="start" aria-selected="true"><svg aria-hidden="true"><use href="#link"/></svg>擷取</button>
+<button role="tab" id="downloads" aria-controls="queue" tabindex="-1" aria-selected="false"><svg aria-hidden="true"><use href="#tray"/></svg>下載項目<span id="count" hidden></span></button>
 </nav>
 <button class="round" id="settings" aria-label="偏好設定及私隱"><svg><use href="#tune"/></svg></button>
 </header>
 <main>
 <noscript>請開啟 JavaScript 以使用 Scattr。</noscript>
-<section id="start">
+<section id="start" role="tabpanel" aria-labelledby="home">
 <div class="hero">
 <img class="wave" src="./wave.webp" alt="">
 <div class="headline"><h1>儲存影音</h1><p>影片、音訊同直播，直接喺呢部裝置處理。</p></div>
@@ -50,11 +50,12 @@
 <div class="aux">
 <button type="button" id="import"><svg><use href="#file"/></svg>匯入清單</button>
 <input id="local" type="file" accept=".m3u8,.mpd,.json,.html,.htm" hidden>
-<span>M3U8 · MPD · JSON · HTML</span>
+<button type="button" id="safari">Safari 掃描</button>
 </div>
 </form>
 </div>
 <div id="msg" role="status"></div>
+<a id="login" target="_blank" rel="noopener noreferrer" hidden>開啟原站</a>
 <aside id="native" hidden>
 <b>直接影音檔案</b>
 <p>可長按連結，喺 Safari 揀「下載連結檔案」。來源網站可能按瀏覽器設定使用現有登入狀態，請核對網域同下載權限。</p>
@@ -62,6 +63,7 @@
 </aside>
 <section id="results" hidden>
 <div class="line"><h2 id="resultTitle">分析結果</h2><button id="all">全選</button></div>
+<button id="batch" hidden>智能掃描</button>
 <div class="panel" id="choices"></div>
 <div class="line actions"><button id="back" hidden>返回清單</button><button class="primary" id="add" disabled>加入下載</button></div>
 </section>
@@ -74,9 +76,9 @@
 </section>
 <footer><button id="install"><svg><use href="#phone"/></svg>加入主畫面</button><button id="privacy"><svg><use href="#shield"/></svg>私隱與限制</button></footer>
 </section>
-<section id="queue" hidden>
+<section id="queue" role="tabpanel" aria-labelledby="downloads" hidden>
 <div class="line"><h1>下載項目</h1><button id="removeDone">清除已完成</button></div>
-<p>完成後請按「儲存」或「分享」將檔案存入裝置。離開前請先儲存。</p>
+<p>離開前，請按「儲存」或「分享」將成品存入裝置。</p>
 <p id="queueMsg" role="status"></p>
 <div class="panel" id="jobs"></div>
 <div id="empty" class="panel"><svg><use href="#tray"/></svg><h2>未有下載項目</h2><button id="begin">新增連結</button></div>
@@ -89,7 +91,21 @@
 <label class="line">將相容 TS 轉成 MP4<input id="convert" type="checkbox" checked></label>
 <p>適用於 H.264／AAC。轉換失敗可關閉此選項，重新下載原始 TS 檔。獨立聲畫軌會分開儲存。</p>
 <button id="help">私隱與限制</button> · <button id="how">加入主畫面</button>
-<p>Scattr Web 2.1.0 · <a href="./vendor/LICENSE" target="_blank" rel="noopener">mux.js 6.3.0</a></p>
+<p>Scattr Web 2.4.0 · <a href="./vendor/LICENSE" target="_blank" rel="noopener">mux.js 6.3.0</a></p>
+</div>
+<div id="shortcut" hidden>
+<p>喺 Safari 播放獲授權嘅無加密影片，再用「分享 → Scattr」。返嚟撳首頁「貼上」，確認來源後先下載。</p>
+<a href="./test.html" target="_blank" rel="noopener">開啟測試頁，試掃兩個來源 ↗</a>
+<h3>首次設定</h3>
+<ol>
+<li>喺「設定 → 捷徑 → 進階」允許執行指令碼。</li>
+<li>新增捷徑，命名為 Scattr。喺詳細資料開啟「在分享表單中顯示」，輸入只揀 Safari 網頁。</li>
+<li>加入「在網頁上執行 JavaScript」，網頁揀「捷徑輸入」。刪除預設內容，貼入以下完整程式。</li>
+<li>再加「拷貝至剪貼板」，輸入揀上一步結果，開啟「只限本機」。儲存捷徑。</li>
+</ol>
+<button id="copyCode" class="primary" disabled>複製捷徑程式</button>
+<details><summary>檢視程式</summary><textarea id="code" readonly spellcheck="false"></textarea></details>
+<p>只掃描呢次分享嘅頁面。結果可能包含臨時授權連結，請勿轉發，用完後複製其他文字覆蓋。唔讀密碼或 Cookie。跨站限制仍然適用。</p>
 </div>
 <div id="guide" hidden>
 <ol><li>用 Safari 開啟呢個網站，登入獲授權嘅帳戶。</li><li>按「分享」，再揀「加入主畫面」。</li><li>如有「以網頁 App 開啟」，將佢打開，再按「加入」。</li></ol>
@@ -106,6 +122,6 @@
 </div>
 </dialog>
 <script src="./vendor/mux-mp4.min.js" defer></script>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=2.4.0"></script>
 </body>
 </html>
