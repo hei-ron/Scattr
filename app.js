@@ -92,6 +92,12 @@ $('all').onclick=()=>{
   selectedState()
 }
 function show(items,source){
+  $('login').hidden=true
+  const pending=items.filter(x=>x.expand&&new URL(x.expand).origin===new URL(source).origin)
+  $('batch').hidden=!pending.length
+  $('batch').textContent='智能掃描 · 檢查 '+Math.min(12,pending.length)+' 個同站連結'
+  if(items.login)loginHint(source)
+  else if(items.interactive)message('另有 '+items.interactive+' 個疑似播放按鈕未提供可讀取連結。')
   list=items
   currentSource=source
   selected=[]
@@ -104,7 +110,7 @@ function show(items,source){
     const row=make('div','','item'), wrap=make('span')
     wrap.append(make('b',item.title),make('small',item.info))
     if(item.expand){
-      row.append(wrap,button('展開',()=>analyse(item.expand,undefined,true)))
+      row.append(wrap,button(item.page?'檢查':'展開',()=>analyse(item.expand,undefined,true)))
     }else{
       const box=make('input'),name=make('input')
       box.type='checkbox'
@@ -128,6 +134,48 @@ function show(items,source){
   selectedState()
   if(items.some(x=>x.live))message('直播請單獨開始，保持前景，再按「結束並保留」。')
 }
+function loginHint(source){
+  const u=new URL(source)
+  $('login').href=u.origin
+  $('login').textContent='開啟原站 · '+u.hostname
+  $('login').hidden=false
+  message('可能需要登入或網站授權。請喺原站處理。Scattr 唔會讀取其他分頁嘅登入狀態。')
+}
+$('batch').onclick=()=>analyse(currentSource,undefined,true,true)
+async function batchScan(base,signal){
+  const origin=new URL(base).origin
+  const waiting=list.filter(x=>x.expand&&new URL(x.expand).origin===origin).slice(0,12)
+  const out=[],seen=new Set()
+  let failed=0,login=false
+  for(const item of list){
+    signal.throwIfAborted()
+    if(!waiting.includes(item)){out.push(item);continue}
+    message('檢查同站連結 '+(waiting.indexOf(item)+1)+' / '+waiting.length+' · '+item.title)
+    try{
+      const inner=await scan(item.expand,signal,undefined,false)
+      const resolved=[]
+      for(const child of inner){
+        if(child.expand&&item.page&&new URL(child.expand).origin===origin&&/\.m3u8$|\.mpd$/i.test(new URL(child.expand).pathname)&&inner.length===1){
+          resolved.push(...await scan(child.expand,signal,undefined,false))
+        }else resolved.push(child)
+      }
+      for(const child of resolved){
+        const key=child.expand||child.preview
+        if(key&&seen.has(key))continue
+        if(key)seen.add(key)
+        out.push({...child,title:item.title+' · '+child.title})
+      }
+    }catch(e){
+      signal.throwIfAborted()
+      failed++
+      login ||= !!e.login
+      out.push({...item,info:e.login?'需要登入或存取權限':'未能確認 · 可單獨重試'})
+    }
+  }
+  out.login=login
+  out.summary='可選 '+out.filter(x=>!x.expand).length+' 項 · 未能確認 '+failed+' 項'
+  return out
+}
 $('back').onclick=()=>{message();show(...history.pop())}
 function reset(){
   analysis?.abort()
@@ -139,6 +187,8 @@ function reset(){
   $('results').hidden=true
   $('samples').hidden=false
   $('native').hidden=true
+  $('login').hidden=true
+  $('login').removeAttribute('href')
   $('originFile').removeAttribute('href')
   $('clear').hidden=!$('url').value
   $('paste').hidden=!!$('url').value
@@ -165,7 +215,7 @@ function scanning(on){
   $('results').inert=on
   for(const b of document.querySelectorAll('.sample'))b.disabled=on
 }
-async function analyse(input,text,expand=false){
+async function analyse(input,text,expand=false,batch=false){
   if(analysis)return
   if(!expand)reset()
   if(expand&&history.length>=5)return message('清單層數太多，請直接輸入播放清單網址。',true)
@@ -175,7 +225,7 @@ async function analyse(input,text,expand=false){
   let timeout=false
   const timer=setTimeout(()=>{timeout=true;c.abort()},45000)
   try{
-    const items=await scan(input,c.signal,text)
+    const items=batch?await batchScan(input,c.signal):await scan(input,c.signal,text)
     c.signal.throwIfAborted()
     if(!items.length)throw Error('無可用片源。')
     if(items.length===1&&items[0].length>96*1024**2&&nativeFile(input)){
@@ -185,12 +235,13 @@ async function analyse(input,text,expand=false){
     if(expand)history.push([list,currentSource])
     if(input===sample('tide.m3u8'))items[0].title='潮汐'
     if(input===sample('chime.mp3'))items[0].title='晨鐘'
-    message()
+    message(items.summary||'')
     show(items,input)
   }catch(e){
     if(timeout)message('分析超時，請改用單一影音連結。',true)
     else if(!c.signal.aborted){
       message(safeMessage(e),true)
+      if(e.login)loginHint(input)
       if(e.unreadable&&!expand&&!text)offerNative(input)
     }
     else message()

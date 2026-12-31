@@ -132,6 +132,8 @@ dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;
 #native{padding:14px 18px;margin:12px 0;background:var(--wash);border-radius:16px;overflow-wrap:anywhere}
 #native p{margin:4px 0;font-size:.9rem}
 #native a{display:inline-flex;align-items:center;min-height:44px}
+#batch{width:100%;background:var(--wash);margin-bottom:12px}
+#login{display:inline-block;overflow-wrap:anywhere;padding:10px 6px}
 #choices .item{cursor:default}
 #choices .item:has(input[type=checkbox]){cursor:pointer}
 .item:has(:checked) b{color:var(--action)}

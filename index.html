@@ -55,6 +55,7 @@
 </form>
 </div>
 <div id="msg" role="status"></div>
+<a id="login" target="_blank" rel="noopener noreferrer" hidden>開啟原站</a>
 <aside id="native" hidden>
 <b>直接影音檔案</b>
 <p>可長按連結，喺 Safari 揀「下載連結檔案」。來源網站可能按瀏覽器設定使用現有登入狀態，請核對網域同下載權限。</p>
@@ -62,6 +63,7 @@
 </aside>
 <section id="results" hidden>
 <div class="line"><h2 id="resultTitle">分析結果</h2><button id="all">全選</button></div>
+<button id="batch" hidden>智能掃描</button>
 <div class="panel" id="choices"></div>
 <div class="line actions"><button id="back" hidden>返回清單</button><button class="primary" id="add" disabled>加入下載</button></div>
 </section>
@@ -89,7 +91,7 @@
 <label class="line">將相容 TS 轉成 MP4<input id="convert" type="checkbox" checked></label>
 <p>適用於 H.264／AAC。轉換失敗可關閉此選項，重新下載原始 TS 檔。獨立聲畫軌會分開儲存。</p>
 <button id="help">私隱與限制</button> · <button id="how">加入主畫面</button>
-<p>Scattr Web 2.1.0 · <a href="./vendor/LICENSE" target="_blank" rel="noopener">mux.js 6.3.0</a></p>
+<p>Scattr Web 2.3.0 · <a href="./vendor/LICENSE" target="_blank" rel="noopener">mux.js 6.3.0</a></p>
 </div>
 <div id="guide" hidden>
 <ol><li>用 Safari 開啟呢個網站，登入獲授權嘅帳戶。</li><li>按「分享」，再揀「加入主畫面」。</li><li>如有「以網頁 App 開啟」，將佢打開，再按「加入」。</li></ol>
