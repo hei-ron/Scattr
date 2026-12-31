@@ -1,5 +1,5 @@
-import {network,scan,clean,size,sample,transmux,nativeFile,safe,label} from './media.js?v=2.4.0'
-import {shortcutCode} from './safari.js?v=2.4.0'
+import {network,scan,clean,size,sample,transmux,nativeFile,safe,label} from './media.js?v=2.5.0'
+import {shortcutCode,bookmarkCode} from './safari.js?v=2.5.0'
 import {cleanup,openTemp} from './storage.js'
 
 const $=id=>document.getElementById(id)
@@ -40,19 +40,24 @@ function sheet(id,title){
   if(!$('sheet').open)$('sheet').showModal()
   $('sheet').scrollTop=0
 }
-$('safari').onclick=()=>sheet('shortcut','Safari 掃描')
-$('code').value=shortcutCode
-$('copyCode').disabled=false
-$('copyCode').onclick=async()=>{
-  try{
-    await navigator.clipboard.writeText(shortcutCode)
-    $('copyCode').textContent='已複製 · 貼入捷徑'
-  }catch{
-    $('code').parentElement.open=true
-    $('code').select()
-    $('copyCode').textContent='請長按程式碼複製'
+$('rescan').onclick=$('safari').onclick=()=>sheet('shortcut','Safari 掃描')
+function copySetup(id,field,code,success){
+  const btn=$(id),box=$(field)
+  box.value=code
+  btn.disabled=false
+  btn.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(code)
+      btn.textContent=success
+    }catch{
+      box.closest('details').open=true
+      box.select()
+      btn.textContent='請長按程式碼複製'
+    }
   }
 }
+copySetup('copyCode','code',shortcutCode,'已複製 · 貼入捷徑')
+copySetup('copyBookmark','bookmark',bookmarkCode,'已複製 · 貼入書籤網址')
 $('settings').onclick=()=>sheet('preferences','偏好設定')
 $('install').onclick=$('how').onclick=()=>sheet('guide','加入 iPhone 主畫面')
 $('privacy').onclick=$('help').onclick=()=>sheet('limits','私隱與限制')
@@ -89,7 +94,7 @@ function safeMessage(e){
   if(e.name==='QuotaExceededError')return '裝置空間不足，請先清理暫存。'
   if(e.name==='AbortError')return '已取消'
   return e.constructor===Error && /[\u3400-\u9fff]/.test(e.message) && !e.message.includes('://') ?
-    e.message:'無法處理呢個來源，請確認格式同可用空間。'
+    e.message:'無法處理此來源，請確認格式及可用空間。'
 }
 function selectedState(){
   const n=selected.filter(x=>x.box.checked).length
@@ -107,9 +112,23 @@ $('all').onclick=()=>{
 }
 function show(items,source){
   $('login').hidden=true
-  const pending=items.filter(x=>x.expand&&new URL(x.expand).origin===new URL(source).origin)
-  $('batch').hidden=!pending.length
-  $('batch').textContent='智能掃描 · 檢查 '+Math.min(12,pending.length)+' 個同站連結'
+  const origins=new Set(items.filter(x=>x.expand).map(x=>new URL(x.expand).origin))
+  const origin=new URL(source).origin
+  $('domains').replaceChildren()
+  for(const key of origins){
+    const option=make('option',new URL(key).hostname)
+    option.value=key
+    option.selected=key===origin
+    $('domains').append(option)
+  }
+  $('domainRow').hidden=origins.size<2
+  function updateBatch(){
+    const count=items.filter(x=>x.expand&&new URL(x.expand).origin===$('domains').value).length
+    $('batch').hidden=!count
+    $('batch').textContent='檢查 '+Math.min(12,count)+' 個連結 · '+($('domains').selectedOptions[0]?.textContent||'')
+  }
+  $('domains').onchange=updateBatch
+  updateBatch()
   if(items.login)loginHint(source)
   else if(items.interactive)message('另有 '+items.interactive+' 個疑似播放按鈕未提供可讀取連結。')
   list=items
@@ -123,14 +142,15 @@ function show(items,source){
   for(const item of list){
     const row=make('div','','item'), wrap=make('span')
     wrap.append(make('b',item.title),make('small',item.info))
-    const large=item.length>96*1024**2&&nativeFile(item.preview)
-    if(large){
-      const link=make('a','長按下載')
-      link.href=large.href
+    const direct=item.external&&nativeFile(item.expand)||item.length>96*1024**2&&nativeFile(item.preview)
+    if(direct){
+      const link=make('a','長按連結下載')
+      link.href=direct.href
       link.target='_blank'
       link.rel='noopener noreferrer'
-      wrap.append(make('small','超過 96 MB · Safari 可直接儲存 · '+large.hostname))
-      row.append(wrap,link)
+      wrap.append(make('small',item.external?'請核對網域，再使用 Safari 嘗試儲存。':'超過 96 MB · '+direct.hostname),link)
+      row.append(wrap)
+      if(item.external)row.append(button('重試',()=>analyse(item.expand,undefined,true)))
     }else if(item.expand){
       row.append(wrap,button(item.page?'檢查':'展開',()=>analyse(item.expand,undefined,true)))
     }else{
@@ -159,15 +179,25 @@ function show(items,source){
 function loginHint(source){
   const u=new URL(source)
   $('login').href=u.origin
-  $('login').textContent='開啟原站 · '+u.hostname
+  $('login').textContent='開啟原網站 · '+u.hostname
   $('login').hidden=false
-  message('可能需要登入或網站授權。請喺原站處理。Scattr 唔會讀取其他分頁嘅登入狀態。')
+  message('可能需要登入或網站授權。請在原網站完成驗證。Scattr 不會讀取其他分頁的登入狀態。')
 }
-$('batch').onclick=()=>analyse(currentSource,undefined,true,true)
+function officialHelp(platform){
+  const [title,url]=platform==='spotify.com'?
+    ['Spotify 離線收聽','https://support.spotify.com/article/listen-offline/']:
+    platform==='instagram.com'?
+    ['Instagram 匯出個人資料','https://help.instagram.com/181231772500920']:
+    ['YouTube 下載自己上載的影片','https://support.google.com/youtube/answer/56100?hl=zh-Hant']
+  $('login').href=url
+  $('login').textContent=title+' ↗'
+  $('login').hidden=false
+}
+$('batch').onclick=()=>analyse($('domains').value,undefined,true,true)
 async function batchScan(base,signal){
   const origin=new URL(base).origin
-  const waiting=list.filter(x=>x.expand&&new URL(x.expand).origin===origin).slice(0,12)
-  const out=[],seen=new Set()
+  const waiting=list.filter(x=>x.expand&&new URL(x.expand).origin===origin).sort((a,b)=>Number(!!a.failed)-Number(!!b.failed)).slice(0,12)
+  const out=[],seen=new Set(list.filter(x=>!x.expand).map(x=>x.preview).filter(Boolean))
   let failed=0,login=false
   for(const item of list){
     signal.throwIfAborted()
@@ -191,11 +221,11 @@ async function batchScan(base,signal){
       signal.throwIfAborted()
       failed++
       login ||= !!e.login
-      out.push({...item,info:e.login?'需要登入或存取權限':'未能確認 · 可單獨重試'})
+      out.push({...item,failed:true,external:!!e.unreadable,info:(e.login?'需要登入或存取權限':e.unreadable?'跨站限制或網絡錯誤':'未能確認')+' · '+new URL(item.expand).hostname})
     }
   }
   out.login=login
-  out.summary='可選 '+out.filter(x=>!x.expand).length+' 項 · 未能確認 '+failed+' 項'
+  out.summary='本次檢查 '+waiting.length+' 項 · 未能確認 '+failed+' 項'
   return out
 }
 $('back').onclick=()=>{message();$('native').hidden=true;show(...history.pop())}
@@ -207,6 +237,8 @@ function reset(){
   currentSource=null
   $('choices').replaceChildren()
   $('results').hidden=true
+  $('report').hidden=true
+  $('players').replaceChildren()
   $('samples').hidden=false
   $('native').hidden=true
   $('login').hidden=true
@@ -223,35 +255,71 @@ function offerNative(input){
   $('originFile').textContent=u.hostname+' · '+u.pathname.split('.').pop().toUpperCase()
   $('native').hidden=false
 }
+const types=new Map(Object.entries({
+  player:'播放器',network:'載入記錄',metadata:'影音標記',json:'JSON 資料',link:'網頁連結',episode:'候選集數'
+}))
 function receive(value){
-  if(!value.startsWith('SCATTR1:')){
+  if(!/^SCATTR[12]:/.test(value)){
     $('url').value=value
     reset()
     return
   }
   $('url').value=''
   reset()
-  let urls
+  const items=[],seen=new Set(),notes=[]
+  const legacy=value.startsWith('SCATTR1:')
   try{
     if(value.length>600000)throw Error()
     const raw=JSON.parse(value.slice(8))
-    if(!Array.isArray(raw)||raw.length>60)throw Error()
-    urls=[...new Set(raw.flatMap(v=>{
-      if(typeof v!=='string')return []
-      try{return [safe(v)]}catch{return []}
-    }))]
+    const rows=legacy&&Array.isArray(raw)?raw.map(x=>[x,'link']):raw.items
+    if(!Array.isArray(rows)||rows.length>60)throw Error()
+    const stats=raw.stats||{}
+    if(legacy)notes.push('舊版捷徑無法提供診斷。請在「Safari 掃描」複製新版程式，替換原有 JavaScript。')
+    else{
+      if(Number.isSafeInteger(stats.players))notes.push('偵測到 '+stats.players+' 個播放器。')
+      if(stats.blocked)notes.push('已略過含播放限制或即時媒體物件的區域。')
+      if(stats.frames)notes.push('部分嵌入頁面無法讀取。請使用網站提供的連結，在原播放器頁面再次掃描。')
+      if(stats.blobs)notes.push('播放器使用臨時 blob 網址，無法直接儲存。')
+      if(stats.partial)notes.push('部分內容未能完成掃描。')
+      // A cross-origin player is offered for manual navigation only.
+      if(Array.isArray(raw.frames))for(const frame of raw.frames.slice(0,6)){
+        if(typeof frame!=='string')continue
+        try{
+          const u=new URL(safe(frame))
+          if(u.search||!/^\/(?:[\w-]+\/)*(?:embed|video|player|watch)\/[\w-]{1,80}\/?$/i.test(u.pathname))continue
+          const link=make('a','開啟播放器 '+($('players').childElementCount+1)+' · '+u.hostname+' ↗')
+          link.href=u.href
+          link.target='_blank'
+          link.rel='noopener noreferrer'
+          $('players').append(link)
+        }catch{}
+      }
+    }
+    for(const row of rows){
+      if(!Array.isArray(row)||typeof row[0]!=='string'||!types.has(row[1]))continue
+      const [rawUrl,kind]=row
+      let url
+      try{url=safe(rawUrl)}catch{continue}
+      if(seen.has(url))continue
+      seen.add(url)
+      const u=new URL(url)
+      const page=kind==='episode'
+      if(page&&(u.search||!/^\/(?:[\w.-]+\/)*(?:watch|episodes?|lessons?|videos?|play)\/[\w.-]+\/?$/i.test(u.pathname)||
+         /logout|delete|purchase|account|checkout|action|subscribe|remove/i.test(u.pathname)))continue
+      const title=url===sample('tide.m3u8')?'潮汐':url===sample('chime.mp3')?'晨鐘':label(url)
+      items.push({expand:url,page,title,info:types.get(kind)+' · '+u.hostname})
+    }
+    if(rows.length>items.length)notes.push('已略過重複或不支援的連結。')
   }catch{return message('掃描結果不完整，請重新執行捷徑。',true)}
-  if(!urls.length)return message('未發現支援嘅來源。請先播放幾秒，再分享網頁。',true)
-  const items=urls.map(url=>({
-    expand:url,title:url===sample('tide.m3u8')?'潮汐':url===sample('chime.mp3')?'晨鐘':label(url),
-    info:'Safari · '+new URL(url).hostname
-  }))
-  show(items,urls[0])
-  message('已匯入 '+items.length+' 個候選。核對網域後再展開，智能掃描只檢查第一個網域。')
+  $('report').hidden=false
+  $('diagnosis').textContent=notes.join(' ')
+  if(!items.length)return message('沒有可用來源。請檢查下方的掃描報告。',true)
+  show(items,items[0].expand)
+  message('已匯入 '+items.length+' 個候選來源。請核對網域後展開，或按網域批次檢查。')
 }
 $('url').onpaste=e=>{
   const value=e.clipboardData?.getData('text/plain').trim()
-  if(value?.startsWith('SCATTR1:')){e.preventDefault();receive(value)}
+  if(/^SCATTR[12]:/.test(value)){e.preventDefault();receive(value)}
 }
 $('url').oninput=reset
 $('clear').onclick=()=>{$('url').value='';reset();$('url').focus()}
@@ -271,7 +339,7 @@ async function analyse(input,text,expand=false,batch=false){
   if(analysis)return
   if(!expand)reset()
   $('native').hidden=true
-  if(expand&&history.length>=5)return message('清單層數太多，請直接輸入播放清單網址。',true)
+  if(expand&&!batch&&history.length>=5)return message('清單層數太多，請直接輸入播放清單網址。',true)
   scanning(true)
   message('正在檢查來源…')
   const c=analysis=new AbortController()
@@ -285,7 +353,10 @@ async function analyse(input,text,expand=false,batch=false){
       offerNative(input)
       return message('檔案超出 96 MB，請改用 Safari 儲存。')
     }
-    if(expand)history.push([list,currentSource])
+    if(expand){
+      if(history.length>=5)history.shift()
+      history.push([list,currentSource])
+    }
     if(input===sample('tide.m3u8'))items[0].title='潮汐'
     if(input===sample('chime.mp3'))items[0].title='晨鐘'
     message(items.summary||'')
@@ -295,6 +366,7 @@ async function analyse(input,text,expand=false,batch=false){
     else if(!c.signal.aborted){
       message(safeMessage(e),true)
       if(e.login)loginHint(input)
+      if(e.platform)officialHelp(e.platform)
       if(e.unreadable&&!text)offerNative(input)
     }
     else message()
@@ -306,9 +378,13 @@ async function analyse(input,text,expand=false,batch=false){
 }
 $('go').onclick=e=>{if(analysis){e.preventDefault();analysis.abort()}}
 $('analyse').onsubmit=e=>{e.preventDefault();analyse($('url').value.trim())}
-for(const b of document.querySelectorAll('.sample'))b.onclick=()=>{
+for(const b of document.querySelectorAll('.sample[data-name]'))b.onclick=()=>{
   $('url').value=''
   analyse(sample(b.dataset.name))
+}
+$('muxSample').onclick=()=>{
+  $('url').value='https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+  analyse($('url').value)
 }
 $('import').onclick=()=>$('local').click()
 $('local').onchange=async e=>{
@@ -317,7 +393,7 @@ $('local').onchange=async e=>{
   if(!file)return
   if(file.size>4*1024**2)return message('清單上限為 4 MB。',true)
   const base=$('url').value.trim()
-  if(!base)return message('先喺上面填入清單嘅原始 HTTPS 網址，方便解析相對路徑，再匯入檔案。')
+  if(!base)return message('請先在上方輸入清單的原始 HTTPS 網址，方便解析相對路徑，再匯入檔案。')
   try{await analyse(base,await file.text())}catch{message('未能開啟檔案。',true)}
 }
 
@@ -339,7 +415,7 @@ $('add').onclick=()=>{
   if(!pick.length)return
   if(jobs.length+pick.length>32)return message('最多保留 32 項，請先儲存及清除舊項目。',true)
   if(pick.some(x=>x.item.live)&&(pick.length!==1||jobs.some(j=>j.pending||j===active)))
-    return message('請等其他任務完成，再單獨開始一條直播。',true)
+    return message('請等待其他任務完成，再單獨開始一項直播。',true)
   if(active?.item.live)return message('請先結束直播。',true)
   for(const {item,name} of pick){
     const convert=item.ext==='ts'&&$('convert').checked
@@ -370,7 +446,7 @@ async function remove(j){
   await j.temp?.clear()
 }
 $('removeDone').onclick=()=>{
-  if(confirm('已經另存檔案？清除後無法從呢個頁面復原。'))
+  if(confirm('是否已另存檔案？清除後無法從此頁面復原。'))
     for(const j of [...jobs])if(j.file)remove(j)
 }
 function ready(j){
@@ -397,7 +473,7 @@ function ready(j){
     player.controls=true
     player.playsInline=true
     player.src=j.href
-    player.onerror=()=>{j.state.textContent='瀏覽器唔支援試播呢個格式。'}
+    player.onerror=()=>{j.state.textContent='瀏覽器不支援試播此格式。'}
     j.row.append(player)
     player.play().catch(()=>{})
   }))
