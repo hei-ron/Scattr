@@ -1,5 +1,11 @@
 # Scattr
 
+## 文件更新 / Documentation update
+
+- 中文 README 改為繁體中文書面語，整理功能、安裝與手機操作說明。 / Revised the Traditional Chinese README and installation layout.
+- 新增雙語必要軟體下載表、PATH 設定與安裝檢查指令。 / Added prerequisite download links, PATH guidance and setup checks in both languages.
+- 程式版本維持 2.0.0。 / Application version remains 2.0.0.
+
 ## 2.0.0 · 手機遙控試用版 / Mobile remote preview
 
 Scattr 自家工具全部由 AI 開發。AI developed all first-party Scattr tools.

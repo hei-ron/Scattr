@@ -14,11 +14,36 @@ Use only on a trusted private network. The phone connects over unencrypted HTTP.
 2. Send a public HTTPS URL without a query or fragment. The desktop displays it for review. Open it yourself in Chrome, sign in if needed and select the tab to monitor.
 3. Select sources on the PC and click 更新分享清單. Choose items on the phone to queue best-available MP4 downloads on the PC. Stop the session when done.
 
+## Required software
+
+Install these tools before setting up Scattr. Third-party tools are supplied separately.
+
+| Software | Purpose | Download and setup |
+| --- | --- | --- |
+| Google Chrome | Run the extension | [Official download](https://www.google.com/chrome/) |
+| Python with Tk | Run the Windows helper | [Windows downloads](https://www.python.org/downloads/windows/). Ensure python, pythonw and Tk are available |
+| FFmpeg and FFprobe | Merge and inspect media | [Official download page](https://ffmpeg.org/download.html). Choose a listed Windows build and add its bin directory to PATH |
+| yt-dlp | Download engine | [Official installation guide](https://github.com/yt-dlp/yt-dlp#installation). Add the executable directory to PATH |
+| qrcode 8.2, optional | Generate mobile pairing codes | Run `python -m pip install qrcode==8.2` for mobile control |
+
+PATH is the list of folders Windows searches for commands. Add the tool folders through your user environment variables, then reopen the terminal and helper.
+
+```powershell
+python --version
+python -m tkinter
+Get-Command pythonw
+ffmpeg -version
+ffprobe -version
+yt-dlp --version
+```
+
+The Tk command opens a test window. Clean-account installation, upgrade and removal still need full validation.
+
 ## Install in a clean test account
 
 Registration replaces the current Windows user's native host mapping. Keep the existing installation in a separate account.
 
-1. Install Chrome and Python with Tk. Put python, pythonw, ffmpeg, ffprobe and yt-dlp on PATH. Dependencies are supplied separately.
+1. Complete the prerequisites above. Download this repository using **Code → Download ZIP** and extract it to a permanent folder.
 2. Enable Developer mode at chrome://extensions, load the unpacked `extension` folder and copy its ID.
 3. From the project root run `python install_native.py EXTENSION_ID` with that ID. Repeat after moving the folder or changing the ID.
 4. Open the extension to connect. Start.cmd opens the desktop UI when the helper is stopped.

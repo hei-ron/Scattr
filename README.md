@@ -1,38 +1,90 @@
-# Scattr 2.0.0
+# Scattr
 
-**Scattr 全套自家工具均由 AI 開發**，包括 Chrome 擴充功能、Windows 助手、手機遙控介面、安裝工具同測試程式。專案擁有人提出需求、決定功能同驗收。下列第三方軟件由各自嘅開發者提供。
+**Windows 影片下載助手與 Chrome 擴充功能**
 
-[English](README.en.md) · [更新紀錄](CHANGELOG.md) · Windows + Chrome · 手機遙控試用版
+[繁體中文](README.md) · [English](README.en.md) · [更新紀錄](CHANGELOG.md)
 
-喺選定分頁辨認獲授權、已完結、無加密嘅 HLS、DASH 同指定分段 JSON，交畀 Windows 助手排隊下載。關閉 Chrome 後助手仍可繼續。估算片長同容量可能有偏差。唔支援直播、DRM、直接 MP4 或需要額外登入憑證嘅來源。
+> **2.0.0 · 手機遙控試用版**
+>
+> Scattr 的所有自家工具均由 AI 開發，包括擴充功能、Windows 助手、手機介面、安裝工具及測試程式。專案擁有人負責需求、功能決策與驗收。第三方軟體由各自的開發者提供。
+
+## 功能概覽
+
+- 從選定分頁辨識已獲授權、已完結且未加密的 HLS、DASH 及支援的分段 JSON 影片。
+- 管理下載佇列、暫停、繼續與頻寬分配，關閉 Chrome 後仍可下載。
+- 預覽影片並估算片長與容量，估算結果可能存在誤差。
+- 使用手機傳送待核對網址，並下載電腦明確分享的片源至電腦。
+
+不支援直播、DRM、直接 MP4 或需要額外登入憑證的來源。
+
+## 必要軟體與下載
+
+請先完成以下安裝。第三方工具不隨專案提供。
+
+| 軟體 | 用途 | 下載及設定 |
+| --- | --- | --- |
+| Google Chrome | 執行擴充功能 | [官方下載](https://www.google.com/chrome/) |
+| Python（含 Tk） | 執行助手 | [Windows 官方下載](https://www.python.org/downloads/windows/)。需可使用 python、pythonw 與 Tk |
+| FFmpeg 與 FFprobe | 合併及檢查影片 | [官方下載頁](https://ffmpeg.org/download.html)。選擇頁面列出的 Windows 編譯版本，將含兩個執行檔的 bin 資料夾加入 PATH |
+| yt-dlp | 下載引擎 | [官方安裝說明](https://github.com/yt-dlp/yt-dlp#installation)。將執行檔所在資料夾加入 PATH |
+| qrcode 8.2（選用） | 手機配對 QR 碼 | 僅使用手機功能時執行下方安裝指令 |
+
+PATH 是 Windows 搜尋指令的資料夾清單。在「編輯使用者的環境變數」中編輯 Path，新增工具所在資料夾，然後重新開啟終端機與助手。
+
+在 PowerShell 確認安裝結果。Tk 檢查會開啟測試視窗。
+
+```powershell
+python --version
+python -m tkinter
+Get-Command pythonw
+ffmpeg -version
+ffprobe -version
+yt-dlp --version
+```
+
+手機功能的選用套件安裝指令如下。
+
+```powershell
+python -m pip install qrcode==8.2
+```
+
+## 安裝與開始使用
+
+> 同一 Windows 帳戶共用原生通訊登記，安裝器會覆寫現有登記。已有運行版本時，請使用獨立測試帳戶。乾淨帳戶的安裝、升級與移除仍待完整驗證。
+
+1. 選擇此儲存庫的 **Code → Download ZIP**，解壓縮至固定資料夾。
+2. 開啟 Chrome 的 `chrome://extensions`，啟用「開發人員模式」，按「載入未封裝項目」，選擇 `extension` 資料夾。
+3. 複製擴充功能 ID，在專案根目錄執行以下指令，將 EXTENSION_ID 替換為實際 ID。
+
+   ```powershell
+   python install_native.py EXTENSION_ID
+   ```
+
+4. 開啟擴充功能並連接助手。助手尚未運行時，也可執行 Start.cmd。
+
+移動資料夾或更換擴充功能 ID 後須重新登記。詳細操作請下載後以瀏覽器開啟「使用說明.html」。
 
 ## 手機遙控試用
 
-只喺可信私人網絡使用。手機同電腦之間用未加密 HTTP，請勿對外開放連接埠。真機 iPhone Safari、跨裝置連線、多網卡同防火牆相容性仍待驗證。
+僅適用於可信任的私人網路。連線使用未加密 HTTP，請勿將連接埠開放至網際網路。實體 iPhone Safari、跨裝置、多網卡及防火牆相容性仍待驗證。
 
-1. 選用手機功能時先執行 `python -m pip install qrcode==8.2`。喺 Windows 助手開「手機連線」，掃描 QR 碼後輸入電腦顯示嘅 8 位碼。連線限時 10 分鐘。
-2. 手機可傳送唔含查詢參數同片段嘅公開 HTTPS 網址。電腦只會顯示網址供核對。自行喺 Chrome 開啟、完成登入並選定要監察嘅分頁。
-3. 喺電腦多選片源，按「更新分享清單」。手機勾選後，最高可用畫質嘅 MP4 會儲存到電腦。用完請停止連線。
+1. 安裝選用套件，在 Windows 助手開啟「手機連線」。
+2. 掃描 QR 碼並輸入電腦顯示的 8 位碼，連線有效時間為 10 分鐘。
+3. 傳送不含查詢參數及片段的公開 HTTPS 網址。電腦顯示網址供核對，由使用者自行在 Chrome 開啟、登入並選定監察分頁。
+4. 在電腦多選片源並按「更新分享清單」。手機勾選後，以最高可用畫質下載 MP4 至電腦。使用完畢後停止連線。
 
-## 只喺乾淨測試帳戶試裝
+## 權限與隱私
 
-同一 Windows 帳戶共用原生通訊登記。喺現用帳戶執行安裝器會覆寫原助手登記。
+HTTP／HTTPS 權限用於跨站播放器與媒體主機。頁面腳本載入符合條件的網頁與子框架。tabs、scripting、webRequest 及 debugger 用於選定分頁的播放器辨識、請求監察與深入偵測。storage 儲存設定，nativeMessaging 連接本機助手。
 
-1. 安裝 Chrome、Python 連 Tk，確認 PATH 搵到 python、pythonw、ffmpeg、ffprobe 同 yt-dlp。工具需自行安裝。
-2. 喺 chrome://extensions 開啟開發人員模式，載入未封裝嘅 `extension` 資料夾，複製擴充功能 ID。
-3. 喺專案根目錄執行 `python install_native.py EXTENSION_ID`，將最後一項換成實際 ID。移動目錄或更換 ID 後要重新登記。
-4. 開啟擴充功能連接助手。助手未運行時亦可用 Start.cmd 開啟桌面介面。詳見[使用說明](使用說明.html)。
+請妥善保管本機設定、配對資料、完整網址及下載記錄，分享截圖前應遮蔽私人資訊。
 
-## 權限同私隱
+## 合成測試
 
-跨站播放器及 CDN 需要 HTTP/HTTPS 網站權限。頁面腳本會喺符合條件嘅網頁同子框架載入。tabs、scripting、webRequest 同 debugger 用於選定分頁嘅播放器辨認、請求監察同深入偵測。storage 儲存設定，nativeMessaging 連接本機助手。請勿分享本機設定、配對資料、完整網址、下載記錄或未遮蓋嘅截圖。
-
-## 合成示範
-
-喺根目錄執行 `python tests/formats.py`。測試會建立臨時媒體，經本機 HTTP 驗證 DASH 同 HLS 預覽及有聲輸出，再檢查損壞資料同原生通訊。成功時會顯示 PASS，毋須登記擴充功能。
+在專案根目錄執行 `python tests/formats.py`。測試建立臨時媒體，驗證 DASH、HLS 預覽、含音訊的輸出、損壞資料與原生通訊。成功時顯示 PASS，無須登記擴充功能。
 
 ## 移除
 
-等下載同排隊任務清空，退出助手，移除測試擴充功能。用 regedit 核對以下機碼嘅預設值，只喺指向今次測試目錄嘅 native-host.json 時刪除該機碼。先備份下載同所需設定，再移除測試目錄。
+等待下載與佇列清空，退出助手並移除擴充功能。使用 regedit 檢查下列機碼，僅在預設值指向要移除的專案資料夾內的 native-host.json 時刪除。備份下載與所需設定後，再移除專案資料夾。
 
 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.streamlesson.helper`
