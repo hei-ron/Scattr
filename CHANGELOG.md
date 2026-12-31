@@ -1,0 +1,23 @@
+# Scattr
+
+## 2.0.0 · 手機遙控試用版 / Mobile remote preview
+
+Scattr 自家工具全部由 AI 開發。AI developed all first-party Scattr tools.
+
+- StreamStash 改名為 Scattr，沿用原生通訊識別碼同圖示檔名。 / Renamed StreamStash to Scattr while retaining the native host ID and icon filename.
+- 新增限時手機配對、網址核對同手動分享片源。 / Added time-limited mobile pairing, URL review and explicit source sharing.
+- 手機可排隊下載到 Windows。私人網絡連線使用未加密 HTTP。 / Queue downloads on Windows from a phone over unencrypted HTTP on a trusted private network.
+- 手機功能可選用 qrcode 8.2，新增隔離手機測試。 / Mobile control uses the optional qrcode 8.2 dependency and includes an isolated mobile test.
+
+## 1.6.0 · Private import draft / 私人匯入草稿
+
+- Windows tray controls and up to 32 concurrent jobs / 系統匣控制及最多 32 個並行任務
+- Shared bandwidth budget and slow download alerts / 共用頻寬及低速提示
+- Segmented JSON duration and size estimates / 分段 JSON 片長及容量估算
+
+Import adjustments / 匯入調整
+
+- Resolve Python launchers and media tools via PATH / 啟動器同媒體工具改用 PATH
+- Test native messaging with a temporary origin and manifest / 用臨時來源同設定測試原生通訊
+
+No release tag or binary package yet. 未建立發佈標籤或安裝包。

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><title>Scattr</title>
+<link rel="stylesheet" href="popup.css">
+<main>
+<header>
+<h1><img alt="" src="icon48.png">Scattr</h1>
+<details id="connection"><summary title="本機連線與手動配對"><span id="engine">連接中…</span> ⌄</summary>
+<div class="pairing"><strong>本機連線與手動配對</strong>
+<div class="row"><button id="reconnect">重試自動連接</button><button id="resend">重送片源</button></div>
+<label for="token">配對碼</label><div class="row"><input id="token" type="password"><button id="pair">手動連接</button></div></div></details>
+<button id="theme" title="切換深淺色" aria-label="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+<button id="watch">監察目前分頁</button></header>
+<nav><button id="captureTab" aria-pressed="true">目前分頁</button><button id="jobsTab" aria-pressed="false">下載佇列</button></nav>
+<div id="warning" role="status" hidden></div>
+<div id="notice" role="status"></div>
+<section id="capturePanel">
+<div class="row tools"><button id="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20"/></svg>掃描頁面／JSON</button><button id="deep" title="啟用或停止深入偵測"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h2l2-4 2 8 2-4"/></svg>深入偵測</button><button id="reset" title="清除片源" aria-label="清除片源"><svg viewBox="0 0 24 24"><path d="M4 6h16m-11 0V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button><small id="sourceCount"></small></div>
+<select id="src" aria-label="目前分頁嘅片源"></select>
+<div class="row media"><div class="frame"><img id="preview" hidden alt="所選片源預覽"></div><div class="metadata"><strong id="mediaTitle">等待影片</strong><small id="probeText" role="status">請先選擇片源。</small><small id="previewText"></small></div></div>
+<label for="name">檔案名稱</label><div class="row"><input id="name" list="names"><select id="suggest" aria-label="檔名建議" style="width:112px;flex:none"><option value="">檔名建議</option></select></div><datalist id="names"></datalist>
+<div class="row storage"><label for="folder">儲存資料夾</label><small id="free"></small></div>
+<div class="row destination"><textarea rows="1" id="folder" spellcheck="false" placeholder="選擇資料夾或輸入路徑"></textarea><button id="browse" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11z"/></svg>選擇資料夾</button></div>
+<dialog id="picker" aria-labelledby="pickerTitle">
+<h2 id="pickerTitle">選擇儲存資料夾</h2>
+<div class="row shortcuts"><button id="drives">本機磁碟</button><button id="recent">最近位置</button><button id="up">↑ 上一層</button></div>
+<div id="currentPath"></div><small id="disk"></small>
+<input id="filter" type="search" aria-label="篩選資料夾" placeholder="篩選這一層嘅資料夾">
+<div id="folderStatus" role="status"></div><div id="folderList"></div>
+<div class="row"><button id="dismiss">取消</button><button class="primary" id="choose" disabled>選用此資料夾</button></div>
+</dialog>
+<div class="row fields"><label>畫質<select id="quality"></select></label><label>格式<select id="format"><option>mp4</option><option>mkv</option></select></label><button id="probe">重新檢查</button></div>
+<details id="traffic"><summary id="speed">頻寬與多工</summary>
+<div class="group">
+<div class="row fields"><label>同時下載<input id="parallel" type="number" min="1" max="32"></label><label>總上限 MiB/s<input id="budget" type="number" step=".1" min="0" max="1000"></label><label>低速提示 KiB/s<input id="slow" type="number" min="0" max="1048576"></label></div>
+<small id="allocation"></small><small>持續低速 30 秒先提示，填 0 關閉。總上限填 0 即不限速。</small>
+<button id="limits">套用全局設定</button>
+</div>
+<div class="group"><strong>呢條影片嘅頻寬</strong>
+<div class="row fields"><label>分配方式<select id="mode"><option value="auto">自動</option><option value="percent">佔總頻寬 %</option><option value="fixed">單片上限</option></select></label>
+<label id="fixedField" hidden>上限 MiB/s<input id="rate" type="number" value="0" step="any" min="0" max="1000"></label>
+<label id="shareField" hidden>百分比 %<input id="percent" type="number" min="1" max="100" value="25"></label></div>
+<input type="range" id="slider" aria-label="佔總頻寬百分比" min="1" max="100" value="25" hidden>
+<small id="estimate"></small><button id="done">返回影片</button></div>
+</details>
+<button id="queue" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>加入下載佇列</button></section>
+<section id="jobsPanel" hidden><small id="resumeHint"></small><div id="jobs"></div><div id="empty">未有下載任務</div></section>
+</main><script src="popup.js"></script></html>

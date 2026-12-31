@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Scattr — Streaming Video Downloader",
+  "short_name": "Scattr",
+  "version": "2.0.0",
+  "icons": {"16":"icon16.png","32":"icon32.png","48":"icon48.png","128":"icon128.png"},
+  "description": "Preview and save authorized, unencrypted HLS, DASH and segmented JSON videos from your selected tab. Pause and resume downloads.",
+  "permissions": [
+    "nativeMessaging",
+    "webRequest",
+    "storage",
+    "tabs",
+    "scripting",
+    "debugger"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Scattr",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "lesson.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}

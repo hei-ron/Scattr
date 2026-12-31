@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scattr · 手機遙控</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:510px;padding:32px 20px;font:16px/1.55 system-ui;background:#10141c;color:#f3f5ff}
+h1{font-size:32px;letter-spacing:-1px;margin:0}h1 b{color:#a1efd3}h2{font-size:18px;margin:0 0 12px}
+section,form{margin:20px 0;background:#1b2230;padding:20px;border-radius:22px}
+small,p{color:#b4c1d6}small{display:block;font-size:14px}input,button{font:inherit;border:0;padding:13px;border-radius:13px;width:100%}
+input{color:inherit;background:#10141c}button{margin-top:12px;background:#a1efd3;color:#10251e;font-weight:650}
+label{display:flex;gap:12px;align-items:center;padding:16px 0;border-top:1px solid #374052;overflow-wrap:anywhere}
+input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#6dddc1}button:disabled{opacity:.5}
+#msg{color:#ffd69d}summary{cursor:pointer}
+</style>
+<h1><b>⁙</b> Scattr</h1><small>手機遙控　/　Windows 下載</small>
+<p id="msg" role="status"></p>
+<form id="pair"><h2>連接你嘅電腦</h2>
+<input required inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" placeholder="電腦顯示嘅 8 位配對碼" aria-label="配對碼">
+<button>配對</button><p>只限可信 Wi-Fi。連線未加密，關閉電腦配對視窗即可中斷。</p></form>
+<main hidden>
+<section><h2>已分享影片</h2><div id="items"></div>
+<button id="save" disabled>揀片後下載</button>
+<small>最高可用畫質 · MP4 · 儲存到電腦</small></section>
+<details><summary>傳送公開網址到電腦</summary>
+<form id="link"><input type="url" aria-label="公開網址" placeholder="https://" required maxlength="1024">
+<p>只傳公開網址，唔好貼私人資料。電腦核對後用 Chrome 開啟、監察分頁，再分享片源。</p><button>傳送網址</button></form></details>
+</main>
+<script>
+const $=s=>document.querySelector(s), msg=$('#msg'), save=$('#save'), items=$('#items')
+let token=sessionStorage.scattr, busy=false, previous=''
+async function api(op,fields={}){
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),6500)
+ try{
+ const res=await fetch('/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token,...fields}),signal:controller.signal})
+ if(!res.ok)throw Error(res.status===403?'配對失敗，請核對配對碼或重新開啟手機連線。':op==='submit'?'請清除電腦待處理網址，並確認新網址冇 ? 或 #。':'請檢查電腦端嘅分享清單同下載設定。')
+ return await res.json()
+ }catch(e){throw Error(e.name==='Error'?e.message:'未能連線，請確認電腦仍開啟手機連線。')}finally{clearTimeout(timer)}
+}
+const checked=()=>[...items.querySelectorAll(':checked')].map(x=>x.value)
+function update(){
+ const n=checked().length
+ save.disabled=busy||!n
+ save.textContent=n?'下載到電腦 · '+n+' 條':'揀片後下載'
+}
+items.onchange=update
+async function refresh(){
+ const {items:list}=await api('list')
+ $('#pair').hidden=true;$('main').hidden=false
+ if(JSON.stringify(list)===previous)return
+ const ids=checked()
+ previous=JSON.stringify(list)
+ items.textContent=list.length?'':'喺電腦揀片，再按「更新分享清單」。'
+ for(const v of list){
+ const row=document.createElement('label'), name=document.createElement('span'), note=document.createElement('small')
+ if(!v.status){
+ const box=document.createElement('input')
+ box.type='checkbox';box.value=v.id;box.checked=ids.includes(v.id);row.append(box)
+ }
+ name.textContent=v.title;note.textContent=v.status||v.info
+ name.append(note);row.append(name);items.append(row)
+ }
+ update()
+}
+async function run(fn){
+ if(busy)return
+ busy=true;update()
+ try{await fn()}catch(e){msg.textContent=e.message}finally{busy=false;update()}
+}
+$('#pair').onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{token=(await api('pair',{pin:$('#pair input').value})).token;sessionStorage.scattr=token;$('#pair').reset();msg.textContent='';await refresh()})
+}
+$('#link').onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{await api('submit',{url:$('#link input').value});$('#link').reset();msg.textContent='已傳送，請喺電腦核對。'})
+}
+save.onclick=()=>run(async()=>{
+ for(const id of checked())await api('save',{id})
+ msg.textContent='已加入電腦下載佇列。';await refresh()
+})
+if(token)run(refresh)
+setInterval(()=>{if(token&&!document.hidden)run(refresh)},3500)
+</script></html>
