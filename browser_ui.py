@@ -21,7 +21,7 @@ def dispatch(app, request):
         return {}
     if action == 'state':
         return {
-            'version': '2.0.0', 'background': app.root.state() == 'withdrawn', 'resume': True,
+            'version': '2.2.1', 'background': app.root.state() == 'withdrawn', 'resume': True,
             'slow': app.settings['slow'], 'theme': app.settings['theme'], 'tray':bool(app.tray),
             'folderBrowser': True,
             'sources': [{'id': key, 'title': src['title'], 'tab': src.get('tabId'),
@@ -47,7 +47,7 @@ def dispatch(app, request):
         return {'folder': request['folder']}
     if action == 'browse':
         if app.root.state() == 'withdrawn':
-            raise ValueError('背景模式請直接喺「儲存資料夾」輸入路徑。')
+            raise ValueError('背景模式請直接在「儲存資料夾」輸入路徑。')
         path = filedialog.askdirectory(parent=app.root, initialdir=app.settings['folder'])
         if path:
             app.remember_folder(path)

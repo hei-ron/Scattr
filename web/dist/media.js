@@ -1,5 +1,5 @@
 import {hls} from './hls.js'
-import {dash, segmented, checkMp4} from './lists.js'
+import {dash, segmented, checkMp4} from './lists.js?v=2.5.0'
 
 const MiB = 1024 ** 2
 const media = {mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',m4a:'audio/mp4',
@@ -19,8 +19,8 @@ export function safe(url) {
   if (u.protocol !== 'https:' || u.port || u.username || u.password || u.origin === location.origin ||
       u.href.length > 8192 || !h.includes('.') || /(?:^|\.)(?:local|localhost|internal|home|lan|arpa)$|^[\d.]+$|:/.test(h))
     fail('只接受公開 HTTPS 網域，請勿加入帳戶資料或內部網址。')
-  if (/(^|\.)(spotify\.com|youtube\.com|youtu\.be|instagram\.com)$/.test(h))
-    fail('未能直接讀取呢個平台。請使用平台提供嘅下載或資料匯出功能。')
+  const platform=h.match(/(^|\.)(spotify\.com|youtube\.com|youtu\.be|instagram\.com)$/)?.[2]
+  if(platform)throw Object.assign(Error('此平台不支援直接下載。您可參閱官方說明，原始網址不會轉交其他網站。'),{platform})
   return u.href
 }
 function extOf(url) {return new URL(url).pathname.split('.').pop().toLowerCase()}
@@ -55,14 +55,14 @@ async function request(url, signal, range, consume) {
       credentials:isDemo(url)?'same-origin':'omit',cache:'no-store',referrerPolicy:'no-referrer',
       headers:range ? {Range:'bytes='+range.start+'-'+range.end} : {}})
     if (!res.ok) {
-      const e = new Error('來源回應 HTTP '+res.status+'，請確認連結有效同可公開讀取。')
+      const e = new Error('來源回應 HTTP '+res.status+'，請確認連結有效且可公開讀取。')
       e.login = res.status===401||res.status===403
       e.retry = [408,429,500,502,503,504].includes(res.status)
       throw e
     }
-    if (!res.body || (range ? res.status!==206 : res.status!==200)) fail('來源未提供所需嘅完整內容或分段範圍。')
+    if (!res.body || (range ? res.status!==206 : res.status!==200)) fail('來源未提供所需的完整內容或分段範圍。')
     const cr=res.headers.get('Content-Range')
-    if(range && cr && !cr.startsWith('bytes '+range.start+'-'+range.end+'/')) fail('來源回傳嘅分段位置不符。')
+    if(range && cr && !cr.startsWith('bytes '+range.start+'-'+range.end+'/')) fail('來源回傳的分段位置不符。')
     const length=res.headers.get('content-encoding') ? 0 : Number(res.headers.get('content-length'))
     const type=(res.headers.get('content-type')||'').toLowerCase().split(';')[0].trim()
     return await consume({type,length,read:async(limit,progress=()=>{})=>{
@@ -196,9 +196,9 @@ function links(text,object,base,smart=false){
       if(found.size>=60)break
     }
   }
-  if(!found.size&&login)throw Object.assign(Error('偵測到登入表格。請到原站登入，Scattr 無法沿用另一分頁嘅登入狀態。'),{login:true})
-  if(!found.size&&interactive)fail('發現可能嘅播放按鈕，但未提供連結。請喺原站播放，再用 Safari 掃描或 Chrome 選定分頁偵測。')
-  if(!found.size)fail('搵唔到支援嘅影音連結。動態網頁請改用 Safari 掃描或 Chrome 選定分頁偵測。')
+  if(!found.size&&login)throw Object.assign(Error('偵測到登入表格。請前往原網站登入，Scattr 無法沿用另一分頁的登入狀態。'),{login:true})
+  if(!found.size&&interactive)fail('發現可能的播放按鈕，但未提供連結。請在原網站播放，再用 Safari 掃描或 Chrome 選定分頁偵測。')
+  if(!found.size)fail('找不到支援的影音連結。動態網頁請改用 Safari 掃描或 Chrome 選定分頁偵測。')
   const result=[...found.values()].map(({url,title,ext,page})=>page?
     {title,expand:url,page:true,info:'候選集數 · 尚未確認'}:Object.hasOwn(media,ext)?
     {...direct(url,ext),title}:{title,expand:url,info:ext.toUpperCase()+' · '+new URL(url).hostname})

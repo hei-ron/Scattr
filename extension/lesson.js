@@ -3,10 +3,54 @@
   if (globalThis.streamLessonClicks) return;
   globalThis.streamLessonClicks = [];
   let enabled = false;
+  const encrypted = new WeakSet();
+  const mediaTypes = new Map();
+  // Inspect the selected frame's loaded media elements, never segment traffic.
+  // URLs only leave the frame on a popup scan, never in badge notifications.
+  globalThis.scattrFiles = () => {
+    if (!enabled) return [];
+    const files = [];
+    for (const media of document.querySelectorAll('audio,video')) {
+      if (!media.currentSrc || media.srcObject || media.mediaKeys || encrypted.has(media) ||
+          media.controlsList?.contains('nodownload') || media.error || media.readyState < 1 ||
+          !Number.isFinite(media.duration) || media.duration <= 0) continue;
+      let url;
+      try { url = new URL(media.currentSrc); } catch { continue; }
+      if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 8192) continue;
+      url.hash = '';
+      const ext = url.pathname.match(/\.(mp3|m4a|wav|ogg|oga|opus|flac|mp4|m4v|webm|mov|ogv)$/i)?.[1] ||
+        (!/\.(?:ts|m4s|m3u8|mpd|json)$/i.test(url.pathname) && mediaTypes.get(url.href));
+      if (!ext || /(?:^|[\/_.-])(?:init|chunk|frag(?:ment)?|seg(?:ment)?|part)[-_.]?\d*\./i.test(url.pathname) ||
+          /[?&](?:range|bytestart|byteend|segment|part)=/i.test(url.search)) continue;
+      const label = media.title || media.getAttribute('aria-label') || document.title || '';
+      const title = /https?:\/\/|\?[^ ]+=/i.test(label) ? 'Scattr' : label || 'Scattr';
+      files.push({url:url.href, ext:ext.toLowerCase(), title:title.slice(0,128),
+        seconds:Math.round(media.duration), audio:media.localName==='audio'||!media.videoWidth});
+      if (files.length === 40) break;
+    }
+    return files;
+  };
+  let directTimer;
+  function directChange(event) {
+    if (!enabled || !event.isTrusted || !(event.target instanceof HTMLMediaElement)) return;
+    if (event.type === 'encrypted') encrypted.add(event.target);
+    if (event.type === 'emptied') encrypted.delete(event.target);
+    if (!directTimer) directTimer=setTimeout(()=>{
+      directTimer=null;
+      if (enabled) chrome.runtime.sendMessage({action:'directChanged'}).catch(()=>{});
+    },150);
+  }
+  for (const name of ['loadedmetadata','encrypted','emptied','error'])
+    document.addEventListener(name,directChange,true);
   chrome.runtime.sendMessage({action:'watchState'}).then(reply => {enabled = Boolean(reply?.active);}).catch(() => {});
   chrome.runtime.onMessage.addListener(message => {
+    if (message.action === 'fileType' && enabled) {
+      mediaTypes.set(message.url,message.ext);
+      if(mediaTypes.size>40)mediaTypes.delete(mediaTypes.keys().next().value);
+    }
     if (message.action === 'watchChanged') {
       enabled = Boolean(message.active);
+      if(!enabled)mediaTypes.clear();
       if (!enabled) globalThis.streamLessonClicks.length = 0;
     }
   });

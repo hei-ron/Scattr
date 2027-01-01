@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "Scattr — Streaming Video Downloader",
   "short_name": "Scattr",
-  "version": "2.0.0",
+  "version": "2.2.1",
   "icons": {"16":"icon16.png","32":"icon32.png","48":"icon48.png","128":"icon128.png"},
-  "description": "Preview and save authorized, unencrypted HLS, DASH and segmented JSON videos from your selected tab. Pause and resume downloads.",
+  "description": "Save authorized, unencrypted audio and video from a selected tab. Direct files in Chrome, HLS, DASH and JSON with desktop.",
+  "optional_permissions": ["downloads"],
   "permissions": [
     "nativeMessaging",
     "webRequest",

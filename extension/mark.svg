@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<rect width="128" height="128" rx="32" fill="#087869"/>
-<path d="M23 45Q23 37 31 37H43V69H85V37H97Q105 37 105 45V88Q105 101 92 101H36Q23 101 23 88Z" fill="#83f0ce"/>
-<path d="M28 72H48L56 82H72L80 72H100" fill="none" stroke="#087869" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M51 22Q51 16 57 19L89 39Q94 43 89 47L57 66Q51 69 51 63Z" fill="white"/>
+  <defs>
+    <linearGradient id="jade" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#0c9888"/><stop offset="1" stop-color="#003b42"/>
+    </linearGradient>
+    <linearGradient id="silk" x1=".3" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff"/><stop offset=".47" stop-color="#edfff9"/><stop offset="1" stop-color="#74ffcf"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="31" fill="url(#jade)"/>
+  <path d="M86 25 46 40C28 47 32 68 51 66L77 62C96 60 100 81 82 88L42 103" fill="none" stroke="url(#silk)" stroke-width="11" stroke-linecap="round"/>
 </svg>

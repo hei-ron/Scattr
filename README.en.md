@@ -1,16 +1,16 @@
-# Scattr 2.0.0
+# Scattr 2.2.1
 
 **[Open Scattr Web](https://hei-ron.github.io/Scattr/)**
 
-The published site is **Web 2.4.0**, with Safari Shortcut scan imports, in-page recovery after segment failures and visible version information. Follow the site instructions to create the shortcut. Physical iPhone sharing, saving and full playback still need validation. Desktop code in this repository remains at 2.0.0.
+The published site is **Web 2.5.0**, with Safari Shortcut scan imports, in-page recovery after segment failures and visible version information. Follow the site instructions to create the shortcut. Physical iPhone sharing, saving and full playback still need validation. Desktop code in this repository remains at 2.2.1.
 
-> **The standalone website is now included.** See [website source and deployment](web/README.md). Over HTTPS, it runs in a mobile browser without Python, the Windows helper or PC pairing. The prerequisites below apply to the desktop edition, which remains at 2.0.0 in this repository.
+> **The standalone website is now included.** See [website source and deployment](web/README.md). Over HTTPS, it runs in a mobile browser without Python, the Windows helper or PC pairing. The prerequisites below apply to the desktop edition, which remains at 2.2.1 in this repository.
 
 **AI developed every first-party tool in Scattr**, including the Chrome extension, Windows helper, mobile remote, installer and tests. The project owner defined requirements, selected features and reviewed results. The third-party software listed below comes from its respective developers.
 
 [繁體中文](README.md) · [Changelog](CHANGELOG.md) · Windows + Chrome · Mobile remote preview
 
-Queue authorized, completed, unencrypted HLS, DASH and supported segmented JSON videos from a selected tab. The Windows helper can keep downloading after Chrome closes. Size and duration are estimates. Live streams, DRM, direct MP4 and sources requiring extra credentials are unsupported.
+Queue authorized, completed, unencrypted HLS, DASH and supported segmented JSON videos from a selected tab. The Windows helper can keep downloading after Chrome closes. Size and duration are estimates. The Windows queue does not support live streams or DRM. Chrome can save eligible direct media and record unencrypted HLS in the foreground. Keep Chrome open while recording. Reconnecting recordings is unsupported.
 
 ## Mobile remote preview
 
@@ -67,3 +67,5 @@ Run `python tests/formats.py` from the project root. It generates temporary medi
 Wait for active and queued jobs to finish. Exit the helper and remove the test extension. In regedit delete the key below only if its default value points to this test folder's native-host.json. Back up downloads and any settings you need before removing the test folder.
 
 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.streamlesson.helper`
+
+Direct media saving requests the optional downloads permission and uses Chrome download history.

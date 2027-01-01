@@ -95,7 +95,15 @@ for (const event of [chrome.webRequest.onCompleted, chrome.webRequest.onErrorOcc
   event.addListener(d => starts.delete(d.requestId), {urls: ['http://*/*', 'https://*/*']});
 }
 chrome.webRequest.onHeadersReceived.addListener(details => {
-  if (details.tabId < 0 || details.statusCode >= 400) return;
+  if (!watchedTabs.has(details.tabId) || details.statusCode >= 400) return;
+  if (details.type === 'media' && details.method === 'GET' && [200,206].includes(details.statusCode)) {
+    const mime = details.responseHeaders?.find(h=>h.name.toLowerCase()==='content-type')?.value?.split(';')[0].trim().toLowerCase();
+    const ext = {'audio/mpeg':'mp3','audio/mp4':'m4a','audio/ogg':'ogg','audio/flac':'flac',
+      'audio/wav':'wav','video/mp4':'mp4','video/webm':'webm','audio/webm':'webm'}[mime];
+    if (ext && details.url.startsWith('https://') && details.url.length<=8192)
+      chrome.tabs.sendMessage(details.tabId,{action:'fileType',url:details.url,ext},
+        {frameId:details.frameId}).catch(()=>{});
+  }
   const start = starts.get(details.requestId);
   details.started = start?.at || details.timeStamp;
   details.titleAtStart = start?.title;
@@ -105,6 +113,19 @@ chrome.webRequest.onHeadersReceived.addListener(details => {
 }, {urls: ['http://*/*', 'https://*/*']}, ['responseHeaders']);
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message.action === 'directChanged') {
+    const tabId = sender.tab?.id;
+    if (tabId == null) return;
+    serial = serial.then(async () => {
+      const {watched={},captures=[]} = await chrome.storage.session.get(['watched','captures']);
+      if (!watched[tabId] || captures.some(c=>c.tabId===tabId)) return;
+      const frames = await chrome.scripting.executeScript({
+        target:{tabId,allFrames:true}, func:()=>Boolean(globalThis.scattrFiles?.().length)
+      });
+      await chrome.action.setBadgeText({tabId,text:frames.some(f=>f.result) ? '↓' : ''});
+    }).catch(()=>{});
+    return;
+  }
   if (message.action === 'scan') {
     serial=serial.then(async()=>{
       const tabId=message.tabId;

@@ -510,7 +510,7 @@ class App:
 
     def mobile_window(self):
         import mobile
-        mobile.show(self)
+        mobile.choose(self)
 
     def build_ui(self):
         panel = ttk.Frame(self.root, padding=16)
@@ -521,7 +521,7 @@ class App:
         ttk.Button(top, text='深／淺色', command=lambda:self.set_theme(
             'light' if self.settings['theme']=='dark' else 'dark')).pack(side='left', padx=12)
         ttk.Button(top, text='安裝及使用說明', command=lambda: os.startfile(str(BASE / '使用說明.html'))).pack(side='right')
-        ttk.Button(top, text='手機連線', command=self.mobile_window).pack(side='right')
+        ttk.Button(top, text='手機版', command=self.mobile_window).pack(side='right')
         ttk.Button(top, text='複製配對碼', command=self.copy_token).pack(side='right', padx=8)
         ttk.Button(top, text='開啟擴充功能資料夾', command=lambda: os.startfile(str(BASE / 'extension'))).pack(side='right')
         self.status = tk.StringVar(value='先在 Chrome 助手按「監察目前分頁」，再播放影片。')
@@ -705,9 +705,9 @@ class App:
             if not 1 <= parallel <= 32 or not (budget == 0 or 0.1 <= budget <= 1000) or not 0 <= slow <= 1048576:
                 raise ValueError('請選 1–32 項，總上限 0 或 0.1–1000 MiB/s，低速提示 0–1048576 KiB/s。')
             if budget != self.settings['budget'] and any(j['status'] in ACTIVE for j in self.jobs.values()):
-                raise ValueError('請先暫停執行中嘅任務再改總上限。')
+                raise ValueError('請先暫停執行中的任務再改總上限。')
             if not budget and any(j.get('percent') and j['status']=='排隊中' for j in self.jobs.values()):
-                raise ValueError('仍有按百分比分配嘅排隊任務，請保留總上限。')
+                raise ValueError('仍有按百分比分配的排隊任務，請保留總上限。')
         except ValueError as error:
             if remote:
                 raise

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-HK"><meta charset="utf-8"><title>Scattr · HLS 錄製</title>
+<link rel="stylesheet" href="popup.css">
+<style>body{margin:5vh auto;width:min(100%,620px);font-size:16px}header{margin-bottom:16px}button,select{height:44px}p{line-height:1.6}a{color:var(--sea)}#status{overflow-wrap:anywhere}</style>
+<main><header><h1><img src="icon48.png" alt="">Scattr · HLS 錄製</h1></header>
+<p>只顯示原分頁最近偵測到的 HLS。請先在原網站登入、完成驗證並開始播放，再選擇有權錄製的無加密來源。</p>
+<label>即時片源<select id="source"></select></label>
+<button id="check" disabled>檢查直播</button>
+<section id="panel" hidden><label>直播畫質或音軌<select id="track"></select></label>
+<p>由最新完整分段開始，保留原格式。請保持 Chrome、原分頁及本頁開啟。停止監察會結束錄製。不會匯入 Cookie。</p>
+<button id="start" class="primary">開始錄製</button></section>
+<button id="stop" hidden>結束並保留</button>
+<button id="cancel" hidden>取消</button>
+<p id="status" role="status"></p>
+<a id="save" hidden>另存錄製檔案</a>
+<button id="discard" hidden>清除暫存</button>
+</main><script type="module" src="record.js"></script></html>

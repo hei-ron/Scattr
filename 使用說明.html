@@ -3,11 +3,15 @@
 <style>
 body{font:16px/1.8 "Segoe UI","Microsoft JhengHei",sans-serif;background:#f3f6f8;color:#203544;margin:0}main{max-width:850px;margin:40px auto;padding:32px;background:white;border-radius:12px}h1{color:#174f60;margin-top:0}h2{font-size:21px;margin-top:32px}code{background:#edf2f5;padding:3px 6px;border-radius:4px;overflow-wrap:anywhere}li{margin:12px 0}a{color:#176b79}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #dce4e8;padding:12px}small{color:#516574}
 </style><main>
-<h1>Scattr · 2.0.0</h1>
-<h2>手機遙控（試用版）</h2>
+<h1>Scattr · 2.1.0</h1>
+<h2>iPhone 獨立網頁版</h2>
+<p>用 Safari 開啟 <a href="https://scattr-pocket.peacefuldell33.chatgpt.site/" rel="noreferrer">Scattr 私人網站</a>，使用擁有網站嘅帳戶登入。按「分享」再揀「加入主畫面」。手機數據亦可以用，毋須配對、電腦或 qrcode。</p>
+<p>貼上有權下載嘅無加密 HTTPS 連結，或試用內置影片及音訊。分析後揀片同改名，加入下載。完成後要按「儲存」或「分享」存入「檔案」。離開前記得另存。直播只限前景 HLS，按「結束並保留」先會產生檔案。</p>
+<p>限制包括跨網站存取權限、獨立聲畫軌、裝置容量同支援格式。網站唔會讀取其他 App 播放內容或匯入登入 Cookie。Chrome 版可以喺監察中嘅分頁偵測部分直接影音檔，首次「另存為」需要批准選用嘅下載權限。Chrome 自行管理正常網站請求同下載歷史。</p>
+<h2>舊版遙控電腦下載（選用）</h2>
 <p>更新時先等下載同排隊任務完成，再從系統匣退出舊助手、重新啟動 Start.cmd，並重新載入 Chrome 擴充功能。手機連線需要 <code>python -m pip install qrcode==8.2</code>。普通電腦下載毋須安裝呢個套件。</p>
 <ol>
-<li>電腦同 iPhone 連接同一個可信私人網絡。在 Windows 助手按「手機連線」，掃 QR 或輸入畫面網址，在 Safari 輸入 8 位碼。HTTP 未加密，唔好喺公共網絡使用或分享敏感資料。連唔到時檢查 Wi-Fi 裝置隔離及私人網絡防火牆，切勿關閉防火牆或做路由器埠轉發。</li>
+<li>電腦同 iPhone 連接同一個可信私人網絡。在 Windows 助手按「手機版」再揀「舊版遙控電腦下載」，掃遙控視窗 QR 或輸入畫面網址，在 Safari 輸入 8 位碼。HTTP 未加密，唔好喺公共網絡使用或分享敏感資料。連唔到時檢查 Wi-Fi 裝置隔離及私人網絡防火牆，切勿關閉防火牆或做路由器埠轉發。</li>
 <li>手機可以傳送公開 HTTPS 網址（不含查詢參數或片段）。電腦核對網址後自行複製到 Chrome，登入及完成網站驗證，監察所選分頁並播放獲授權嘅無加密影片。助手唔會自動開啟網址或讀取登入 Cookie。</li>
 <li>喺電腦主視窗 Ctrl 多選片源，按配對視窗嘅「更新分享清單」。確認顯示嘅儲存位置，再喺手機勾選下載。任務用最高可用畫質、MP4，儲存到電腦。需要改位置請先停止連線，改好預設資料夾再配對。</li>
 <li>每次限一個配對，開啟後 10 分鐘自動關閉。配對錯五次請重開。停止連線唔會取消已加入嘅下載。</li>
@@ -43,5 +47,5 @@ body{font:16px/1.8 "Segoe UI","Microsoft JhengHei",sans-serif;background:#f3f6f8
 <h2>連線後備方案</h2>
 <p>撳右上角連線狀態，打開「本機連線與手動配對」，先撳「重試自動連接」。如果助手已運行，雙擊 <code>CopyPairingCode.cmd</code>，貼入配對碼並撳「手動連接」。如果助手未啟動而自動啟動亦失敗，可雙擊 <code>Background.cmd</code> 一次。重連後可撳「重送片源」。如提示助手忙碌，先等候再重試，唔好重複開助手。</p>
 <p>新機首次安裝需要 Windows Python 連 Tk、FFmpeg、FFprobe 同 yt-dlp。喺 Chrome 開啟開發人員模式，載入未封裝嘅 <code>extension</code> 資料夾。用本目錄 <code>python install_native.py 擴充功能ID</code> 登記原生連線。搬動目錄或改 ID 之後要重新登記。需要桌面介面可喺助手未運行時用 <code>Start.cmd</code>。</p>
-<p><small>只支援獲授權、已完結、無加密嘅 HLS／DASH 同指定分段 JSON。直播、DRM、直接 MP4、需要額外登入憑證或未支援嘅網站格式可能無法下載。配對碼請留喺自己電腦。</small></p>
+<p><small>Windows 助手佇列只支援獲授權、已完結、無加密嘅 HLS／DASH 同指定分段 JSON。直接影音檔案由 Chrome「另存為」處理。網頁版可錄製部分無加密 HLS 直播。各版本均唔支援 DRM 或匯入登入憑證。配對碼請留喺自己電腦。</small></p>
 </main></html>

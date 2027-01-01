@@ -133,6 +133,46 @@ class Session:
             result.put((400, {}))
 
 
+WEB_APP = 'https://hei-ron.github.io/Scattr/'
+
+
+def draw_qr(panel, url):
+    import qrcode
+    qr = qrcode.QRCode()
+    qr.add_data(url)
+    matrix = qr.get_matrix()
+    size = len(matrix)*5
+    canvas = tk.Canvas(panel, width=size, height=size, bg='white', highlightthickness=0)
+    canvas.pack()
+    for y, row in enumerate(matrix):
+        for x, on in enumerate(row):
+            if on:
+                canvas.create_rectangle(x*5,y*5,x*5+5,y*5+5,fill='black',outline='')
+
+
+def choose(app):
+    import webbrowser
+    existing = getattr(app, 'phone_window', None)
+    if existing and existing.winfo_exists():
+        return existing.lift()
+    window = app.phone_window = tk.Toplevel(app.root)
+    window.title('Scattr · 手機版')
+    panel = ttk.Frame(window, padding=20)
+    panel.pack()
+    ttk.Label(panel, text='用 iPhone 獨立下載', style='Title.TLabel').pack()
+    ttk.Label(panel, text='私人網站 · 毋須配對或同一 Wi-Fi').pack(pady=8)
+    try:
+        draw_qr(panel, WEB_APP)
+    except ImportError:
+        pass
+    ttk.Label(panel, text=WEB_APP).pack()
+    ttk.Label(panel, text='Safari 登入後按「分享」，再選擇「加入主畫面」。').pack(pady=8)
+    ttk.Button(panel, text='開啟網頁版', command=lambda: webbrowser.open(WEB_APP)).pack()
+    ttk.Separator(panel).pack(fill='x', pady=16)
+    ttk.Button(panel, text='舊版遙控電腦下載（同一私人網絡）',
+               command=lambda: show(app)).pack()
+
+
 def show(app):
     if getattr(app, 'mobile', None):
         return app.mobile.window.lift()
@@ -155,21 +195,12 @@ def show(app):
     panel = ttk.Frame(window, padding=16)
     panel.pack()
     url = 'http://' + session.host + '/'
-    qr = qrcode.QRCode()
-    qr.add_data(url)
-    matrix = qr.get_matrix()
-    size = len(matrix)*5
-    canvas = tk.Canvas(panel, width=size, height=size, bg='white', highlightthickness=0)
-    canvas.pack()
-    for y,row in enumerate(matrix):
-        for x,on in enumerate(row):
-            if on:
-                canvas.create_rectangle(x*5,y*5,x*5+5,y*5+5,fill='black',outline='')
+    draw_qr(panel, url)
     ttk.Label(panel, text=url).pack()
     status = ttk.Label(panel)
     status.pack(pady=8)
     session.pending = tk.StringVar()
-    ttk.Label(panel,text='手機送來嘅網址 · 核對後自行貼入 Chrome，監察該分頁再播放').pack()
+    ttk.Label(panel,text='手機送來的網址 · 核對後自行貼入 Chrome，監察該分頁再播放').pack()
     ttk.Entry(panel,textvariable=session.pending,state='readonly',width=60).pack()
     ttk.Button(panel,text='清除網址',command=lambda:session.pending.set('')).pack()
     session.folder = app.settings['folder']
@@ -180,7 +211,7 @@ def show(app):
     def share():
         keys = app.source_tree.selection()
         if not session.token or not keys:
-            shared.config(text='請先配對，再喺主視窗揀片（Ctrl 可多選）')
+            shared.config(text='請先配對，再在主視窗選擇影片（Ctrl 可多選）')
             return
         session.shared = {k:app.sources[k] for k in keys}
         shared.config(text=f'已分享 {len(keys)} 條影片，手機可以直接加入佇列')

@@ -236,6 +236,6 @@ export function dash(url, text) {
         language:attr('lang'), seconds:plan.seconds || seconds}, plan.init, plan.parts))
     }
   }
-  expect(options.length, '清單內未找到支援嘅 MP4 音訊或視訊軌。')
+  expect(options.length, '清單內未找到支援的 MP4 音訊或視訊軌。')
   return options
 }

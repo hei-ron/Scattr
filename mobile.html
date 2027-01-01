@@ -2,27 +2,65 @@
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scattr · 手機遙控</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:510px;padding:32px 20px;font:16px/1.55 system-ui;background:#10141c;color:#f3f5ff}
-h1{font-size:32px;letter-spacing:-1px;margin:0}h1 b{color:#a1efd3}h2{font-size:18px;margin:0 0 12px}
-section,form{margin:20px 0;background:#1b2230;padding:20px;border-radius:22px}
-small,p{color:#b4c1d6}small{display:block;font-size:14px}input,button{font:inherit;border:0;padding:13px;border-radius:13px;width:100%}
-input{color:inherit;background:#10141c}button{margin-top:12px;background:#a1efd3;color:#10251e;font-weight:650}
-label{display:flex;gap:12px;align-items:center;padding:16px 0;border-top:1px solid #374052;overflow-wrap:anywhere}
-input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#6dddc1}button:disabled{opacity:.5}
-#msg{color:#ffd69d}summary{cursor:pointer}
+:root{
+  color-scheme:light;--base:#f4f5f8;--surface:#fff;--ink:#1b222a;--muted:#54616d;
+  --line:#d9dfe4;--action:#007562;--on-action:#fff;--tint:#dcf3ed;--sea:#006d5c;
+}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--base:#101214;--surface:#1e2126;--ink:#f4f6f9;--muted:#b1bac5;
+    --line:#393e46;--action:#76e1c5;--on-action:#0a2923;--tint:#183a34;--sea:#80e4cb}
+}
+*{box-sizing:border-box}
+body{
+  margin:auto;max-width:510px;padding:max(32px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--base);color:var(--ink)
+}
+h1{font-size:34px;line-height:1.2;letter-spacing:-1.2px;margin:0 2px 6px;display:flex;align-items:center;gap:10px}
+h1 b{display:grid;place-items:center;width:38px;height:38px;background:var(--action);color:var(--on-action);border-radius:11px;font-size:29px}
+h2{font-size:19px;letter-spacing:-.2px;margin:0 0 14px}
+section,#pair,details{margin:20px 0;background:var(--surface);padding:20px;border-radius:22px;box-shadow:0 2px 6px #10182409}
+small,p{font-size:14px;color:var(--muted)}small{display:block;margin:4px 2px 0}
+p{margin:14px 0 0;text-wrap:pretty}
+input,button{font:inherit;border:0;padding:13px 14px;border-radius:14px;width:100%}
+input{color:inherit;caret-color:var(--action);background:var(--base);min-width:0}
+input::placeholder{color:var(--muted)}
+#pair input{text-align:center;font-variant-numeric:tabular-nums;font-size:21px;letter-spacing:.25em}
+#pair input::placeholder{font-size:16px;letter-spacing:normal}
+button{margin-top:14px;background:var(--action);color:var(--on-action);font-weight:620;cursor:pointer}
+button:disabled{background:var(--base);color:var(--muted);cursor:default}
+label{display:flex;gap:12px;align-items:center;padding:14px 0;min-height:52px;overflow-wrap:anywhere;cursor:pointer;font-weight:550}
+label+label{border-top:1px solid var(--line)}
+label:has(:checked){color:var(--sea)}
+label small{font-weight:400;font-variant-numeric:tabular-nums;margin:3px 0 0}
+input[type=checkbox]{margin:0;padding:0;width:23px;height:23px;flex:none;accent-color:var(--action)}
+#save+small{text-align:center;margin-top:10px}
+#msg:empty{display:none}
+#msg{background:var(--tint);color:var(--sea);padding:12px 15px;border-radius:15px}
+details{padding:0}
+summary{cursor:pointer;padding:16px 20px;color:var(--sea);font-weight:600;border-radius:20px}
+#link{padding:0 20px 20px}
+:is(label,summary,button){touch-action:manipulation}
+:focus-visible{outline:3px solid var(--action);outline-offset:3px}
+@media(hover:hover){button:hover:enabled{filter:brightness(.93)}summary:hover{background:var(--tint)}}
+@media(prefers-reduced-motion:no-preference){
+  button,label,summary{transition:background-color .18s,color .18s,transform .13s}
+  button:enabled:active{transform:scale(.98)}
+  #msg,#link,main{animation:enter .18s ease-out}
+  @keyframes enter{from{opacity:0;transform:translateY(4px)}}
+}
 </style>
 <h1><b>⁙</b> Scattr</h1><small>手機遙控　/　Windows 下載</small>
 <p id="msg" role="status"></p>
-<form id="pair"><h2>連接你嘅電腦</h2>
-<input required inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" placeholder="電腦顯示嘅 8 位配對碼" aria-label="配對碼">
+<form id="pair"><h2>連接您的電腦</h2>
+<input required inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" placeholder="電腦顯示的 8 位配對碼" aria-label="配對碼">
 <button>配對</button><p>只限可信 Wi-Fi。連線未加密，關閉電腦配對視窗即可中斷。</p></form>
 <main hidden>
 <section><h2>已分享影片</h2><div id="items"></div>
-<button id="save" disabled>揀片後下載</button>
+<button id="save" disabled>選擇影片後下載</button>
 <small>最高可用畫質 · MP4 · 儲存到電腦</small></section>
 <details><summary>傳送公開網址到電腦</summary>
 <form id="link"><input type="url" aria-label="公開網址" placeholder="https://" required maxlength="1024">
-<p>只傳公開網址，唔好貼私人資料。電腦核對後用 Chrome 開啟、監察分頁，再分享片源。</p><button>傳送網址</button></form></details>
+<p>只傳公開網址，請勿貼上私人資料。電腦核對後用 Chrome 開啟、監察分頁，再分享片源。</p><button>傳送網址</button></form></details>
 </main>
 <script>
 const $=s=>document.querySelector(s), msg=$('#msg'), save=$('#save'), items=$('#items')
@@ -31,7 +69,7 @@ async function api(op,fields={}){
  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),6500)
  try{
  const res=await fetch('/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token,...fields}),signal:controller.signal})
- if(!res.ok)throw Error(res.status===403?'配對失敗，請核對配對碼或重新開啟手機連線。':op==='submit'?'請清除電腦待處理網址，並確認新網址冇 ? 或 #。':'請檢查電腦端嘅分享清單同下載設定。')
+ if(!res.ok)throw Error(res.status===403?'配對失敗，請核對配對碼或重新開啟手機連線。':op==='submit'?'請清除電腦待處理網址，並確認新網址沒有 ? 或 #。':'請檢查電腦端的分享清單及下載設定。')
  return await res.json()
  }catch(e){throw Error(e.name==='Error'?e.message:'未能連線，請確認電腦仍開啟手機連線。')}finally{clearTimeout(timer)}
 }
@@ -39,7 +77,7 @@ const checked=()=>[...items.querySelectorAll(':checked')].map(x=>x.value)
 function update(){
  const n=checked().length
  save.disabled=busy||!n
- save.textContent=n?'下載到電腦 · '+n+' 條':'揀片後下載'
+ save.textContent=n?'下載到電腦 · '+n+' 條':'選擇影片後下載'
 }
 items.onchange=update
 async function refresh(){
@@ -48,7 +86,7 @@ async function refresh(){
  if(JSON.stringify(list)===previous)return
  const ids=checked()
  previous=JSON.stringify(list)
- items.textContent=list.length?'':'喺電腦揀片，再按「更新分享清單」。'
+ items.textContent=list.length?'':'在電腦選擇影片，再按「更新分享清單」。'
  for(const v of list){
  const row=document.createElement('label'), name=document.createElement('span'), note=document.createElement('small')
  if(!v.status){
@@ -71,7 +109,7 @@ $('#pair').onsubmit=e=>{
 }
 $('#link').onsubmit=e=>{
  e.preventDefault()
- run(async()=>{await api('submit',{url:$('#link input').value});$('#link').reset();msg.textContent='已傳送，請喺電腦核對。'})
+ run(async()=>{await api('submit',{url:$('#link input').value});$('#link').reset();msg.textContent='已傳送，請在電腦核對。'})
 }
 save.onclick=()=>run(async()=>{
  for(const id of checked())await api('save',{id})

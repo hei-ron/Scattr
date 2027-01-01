@@ -1,5 +1,12 @@
 # Scattr
 
+## Web 2.5.0 / Desktop 2.2.1
+
+- 網站新增 SCATTR2 掃描報告、同源框架、開放 Shadow DOM、結構化媒體與集數偵測，按網域分批檢查，保留舊版匯入。 / Added SCATTR2 reports, same-origin frames, open Shadow DOM, structured media and episode discovery, per-domain review and legacy import support.
+- 捷徑需更新 JavaScript，另提供實驗性書籤選項，尚無已簽署的捷徑安裝檔。 / Update the shortcut JavaScript, or try the experimental bookmark option. No signed shortcut installer is provided.
+- 同步 Chrome 即時影音、HLS 錄製及工具列入口；修正下載按鈕版面。 / Synced Chrome direct media, HLS recording and toolbar access, with download button layout fixes.
+- iPhone 真機分享、儲存與長時間錄製仍待驗證。 / Physical iPhone sharing, saving and long recording sessions still need validation.
+
 ## Web 2.4.0
 
 - 同步已發佈網站至 main 的 web/dist。 / Synced the published website into main under web/dist.

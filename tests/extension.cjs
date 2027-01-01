@@ -41,7 +41,7 @@ async function main() {
   let clock = 0;
   const page = vm.createContext({
     URL,
-    chrome: {runtime:{sendMessage:async()=>({active:true}),onMessage:{addListener(){}}}},
+    chrome: {runtime:{sendMessage:async()=>({active:true}),onMessage:{addListener(fn){handlers.message=fn}}}},
     Element:LessonButton, Date:{now:()=>clock}, location:{href:'https://course.example/lesson',origin:'https://course.example',pathname:'/lesson'},
     document:{title:'同一頁',querySelector:()=>null,addEventListener:(name,fn)=>handlers[name]=fn}
   });
@@ -52,6 +52,17 @@ async function main() {
     handlers.click({isTrusted:true,composedPath:()=>[new LessonButton(title)]});
   }
   assert.deepEqual(Array.from(page.streamLessonClicks,x=>x.title),['第一課','第二課']);
+  const media={localName:'audio',readyState:1,duration:75,title:'Audio',currentSrc:'https://media.example/item.mp3'};
+  page.document.querySelectorAll=selector=>selector==='audio,video' ? [
+    media, {...media,mediaKeys:{}}, {...media,duration:Infinity}, {...media,controlsList:{contains:()=>true}},
+    {...media,currentSrc:'https://media.example/chunk-200.mp4'}, {...media,currentSrc:'blob:https://media.example/123'},
+    {...media,currentSrc:'https://media.example/video.mp4?range=0-2'},
+    {...media,localName:'video',videoWidth:720,currentSrc:'https://media.example/movie.webm'}
+  ] : [];
+  assert.deepEqual(Array.from(page.scattrFiles(),x=>x.ext),['mp3','webm']);
+  media.currentSrc='https://media.example/listen';
+  handlers.message({action:'fileType',url:media.currentSrc,ext:'m4a'});
+  assert.deepEqual(Array.from(page.scattrFiles(),x=>x.ext),['m4a','webm']);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../extension/background.js'), 'utf8'), context);
   await new Promise(resolve=>setImmediate(resolve));
   listeners.before({requestId:'unwatched',tabId:8,frameId:0,timeStamp:50});
@@ -137,6 +148,8 @@ async function main() {
   await vm.runInContext('serial',deepContext);
   assert.equal(deepFound[0].url,'https://cdn.example/opaque');
   assert.equal(deepFound[0].jsonPlaylist,true);
+  handlers.message({action:'watchChanged',active:false});
+  assert.equal(page.scattrFiles().length,0);
   console.log('PASS: selected-tab capture, delayed titles, right-column scan, JSON discovery, reset and recapture.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -38,7 +38,7 @@ function jobCard(job, resumable) {
   function button(action,label) {
     const b=document.createElement('button'); b.textContent=label;
     b.onclick=()=>run(async()=>{
-      if(action==='cancel' && resumable && !confirm('取消會刪除呢項任務嘅暫存分段。確定取消？')) return;
+      if(action==='cancel' && resumable && !confirm('取消會刪除此項任務的暫存分段。確定取消？')) return;
       b.disabled=true;
       try { await api(action,{id:job.id}); } finally { b.disabled=false; }
     });
@@ -131,8 +131,8 @@ function allocation() {
   $('slider').hidden=$('shareField').hidden=!percent;
   $('estimate').textContent=percent ? (!budget || budget!==snapshot?.budget ?
     '請先設定並套用總上限，先可以按百分比分配。' :
-    '呢條片上限 '+(budget*Number($('percent').value)/100).toFixed(3)+' MiB/s，額度不足時會排隊。') :
-    fixed ? '單片限速唔會超過每槽額度。' : '按總設定分配。';
+    '此影片上限 '+(budget*Number($('percent').value)/100).toFixed(3)+' MiB/s，額度不足時會排隊。') :
+    fixed ? '單片限速不會超過每槽額度。' : '按總設定分配。';
 }
 function speedSummary(state) {
   const custom=$('mode').value==='percent'?$('percent').value+'%':$('mode').value==='fixed'?$('rate').value+' MiB/s':'';
@@ -157,7 +157,7 @@ function selectedSource(id) {
   suggestions();
   $('preview').hidden = true;
   $('preview').removeAttribute('src');
-  $('previewText').textContent = source ? '正在抽取預覽…' : '亦可以掃描已載入嘅頁面。';
+  $('previewText').textContent = source ? '正在抽取預覽…' : '也可以掃描已載入的頁面。';
 }
 async function refresh() {
   if (busy || !tab || !token) return;
@@ -237,7 +237,7 @@ $('queue').onclick=()=>run(async()=>{
   $('rate').value='0'; $('mode').value='auto'; allocation(); $('traffic').open=false;
   showJobs(true);
 });
-$('probe').onclick=()=>run(async()=>{await api('probe',{id:sourceId}); notice('正在檢查，可用解像度會顯示喺畫質選單。');});
+$('probe').onclick=()=>run(async()=>{await api('probe',{id:sourceId}); notice('正在檢查，可用解像度會顯示在畫質選單。');});
 let listing, folderRequest=0;
 function showEntries() {
   const query=$('filter').value.trim().toLowerCase();
@@ -247,7 +247,7 @@ function showEntries() {
   list.scrollTop=0;
   const count=names.length;
   $('folderStatus').textContent=count>200 ? '顯示首 200 項，請輸入名稱縮窄範圍。' :
-    count ? count+' 個位置' : query ? '搵唔到相符嘅資料夾。' : '呢度冇子資料夾。';
+    count ? count+' 個位置' : query ? '找不到相符的資料夾。' : '此處沒有子資料夾。';
   for(const name of names.slice(0,200)) {
     const button=document.createElement('button');
     button.textContent=name;
@@ -280,12 +280,12 @@ async function goFolder(path) {
   } catch(error) {
     if(key!==folderRequest) return;
     status.dataset.error=true;
-    status.textContent='未能開啟呢個位置。請改揀本機磁碟或最近位置。';
+    status.textContent='未能開啟此位置。請改選本機磁碟或最近位置。';
   }
 }
 $('browse').onclick=()=>run(async()=>{
   if(!snapshot?.folderBrowser) {
-    if(snapshot?.background) throw Error('請喺下載完成後重啟助手，啟用資料夾瀏覽。');
+    if(snapshot?.background) throw Error('請在下載完成後重啟助手，啟用資料夾瀏覽。');
     const r=await api('browse');
     if(r.folder) { $('folder').value=r.folder; lookupFolder(); }
     return;
@@ -357,9 +357,70 @@ async function connect(mode) {
 $('pair').onclick=()=>connect('manual');
 $('reconnect').onclick=()=>connect('auto');
 $('resend').onclick=()=>run(async()=>{const r=await chrome.runtime.sendMessage({action:'resend'});notice(r.ok?'已重送。':r.error);});
-function watchText(active){$('watch').textContent=active?'停止監察':'監察目前分頁'; $('watch').className=active?'active':'';}
+let files=[], directRequest=0;
+function describeFile() {
+  const file=files[$('file').value];
+  if(file) $('directInfo').textContent=new URL(file.url).hostname+' · 按另存為會由 Chrome 使用網站現有 Cookie。只限獲授權、無加密檔案。';
+}
+async function currentFiles() {
+  const {watched={}}=await chrome.storage.session.get('watched');
+  if(!watched[tab.id]) return [];
+  const frames=await chrome.scripting.executeScript({
+    target:{tabId:tab.id,allFrames:true},func:()=>globalThis.scattrFiles?.() || []
+  });
+  const entries=frames.flatMap(f=>f.result||[]);
+  return [...new Map(entries.map(item=>[item.url,item])).values()].slice(0,100);
+}
+async function showFiles(active=true) {
+  const request=++directRequest;
+  const next=active ? await currentFiles().catch(()=>[]) : [];
+  if(request!==directRequest) return;
+  const previous=files[$('file').value]?.url;
+  files=next;
+  $('direct').hidden=!files.length;
+  if(!files.length) return;
+  options($('file'),files.map((file,i)=>[String(i),
+    (file.audio?'音訊':'影片')+' · '+file.ext.toUpperCase()+' · '+Math.floor(file.seconds/60)+':'+
+    String(file.seconds%60).padStart(2,'0')+' · '+file.title]),String(Math.max(0,files.findIndex(f=>f.url===previous))));
+  describeFile();
+}
+$('file').onchange=describeFile;
+$('saveFile').onclick=async()=>{
+  const file=files[$('file').value];
+  if(!file) return;
+  $('saveFile').disabled=true;
+  try {
+    if(!await chrome.permissions.request({permissions:['downloads']})) {
+      $('directInfo').textContent='未授權 Chrome 下載，沒有儲存檔案。';
+      return;
+    }
+    if(!(await currentFiles()).some(f=>f.url===file.url)) {
+      await showFiles();
+      notice('播放來源已變更，請重新選擇檔案。',true);
+      return;
+    }
+    const name=file.title.replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ')
+      .replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^[. ]+|[. ]+$/g,'').slice(0,90);
+    const base=/^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(name)?'_'+name:name;
+    await chrome.downloads.download({url:file.url,filename:(base||'Scattr')+'.'+file.ext,
+      saveAs:true,conflictAction:'uniquify'});
+    $('directInfo').textContent='已交由 Chrome 處理，請在瀏覽器下載清單查看進度。';
+  } catch {
+    $('directInfo').textContent='已取消或未能儲存，請確認來源仍然有效。';
+  } finally { $('saveFile').disabled=false; }
+};
+chrome.runtime.onMessage?.addListener((message,sender)=>{
+  if(tab && sender.tab?.id===tab.id && message.action==='directChanged') showFiles();
+});
+function watchText(active){
+  $('live').hidden=!active;
+  $('watch').textContent=active?'停止監察':'監察目前分頁';
+  $('watch').className=active?'active':'';
+  showFiles(active);
+}
+$('live').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('record.html')+'#'+tab.id});
 $('watch').onclick=()=>run(async()=>{
-  if (!/^https?:/.test(tab.url || '')) throw Error('請喺影片分頁開啟助手。');
+  if (!/^https?:/.test(tab.url || '')) throw Error('請在影片分頁開啟助手。');
   const {watched={}}=await chrome.storage.session.get('watched');
   const active=!watched[tab.id];
   if(active) {
@@ -373,9 +434,12 @@ $('watch').onclick=()=>run(async()=>{
   await chrome.tabs.sendMessage(tab.id,{action:'watchChanged',active}).catch(()=>{}); watchText(active);
   if (active) {
     const deep=await chrome.runtime.sendMessage({action:'deep',tabId:tab.id,enabled:true}).catch(e=>({error:e.message}));
-    notice(deep.ok?'監察中，會檢查此分頁嘅清單及 JSON 回應。Chrome 會顯示偵錯提示列。':
-      '一般監察已啟用；深入偵測未能啟動，請喺播放後按「掃描頁面／JSON」。');
-  } else notice('已停止監察。');
+    notice(deep.ok?'監察中，會檢查此分頁的清單及 JSON 回應。Chrome 會顯示偵錯提示列。':
+      '一般監察已啟用；深入偵測未能啟動，請在播放後按「掃描頁面／JSON」。');
+  } else {
+    await chrome.action.setBadgeText({tabId:tab.id,text:''});
+    notice('已停止監察。');
+  }
 });
 (async()=>{
   [tab]=await chrome.tabs.query({active:true,currentWindow:true});
@@ -391,9 +455,9 @@ for (const action of ['reset','deep','scan']) {
     if(!result.stopped) watchText(true);
     if(action==='reset') probesRequested.clear();
     if(action==='reset'){sourceId='';previewDone='';snapshot=null;}
-    notice(action==='scan' ? (result.added ? `掃描新增 ${result.added} 個片源，請喺清單選擇。` :
-      result.found ? '掃描到嘅片源已喺清單；如未見到新影片，請先播放再掃描。' :
+    notice(action==='scan' ? (result.added ? `掃描新增 ${result.added} 個片源，請在清單選擇。` :
+      result.found ? '掃描到的片源已在清單；如未見到新影片，請先播放再掃描。' :
       '頁面及已載入資源暫未找到清單。請先播放影片，再掃描或啟用深入偵測。') :
-      result.stopped?'已停止深入偵測。':'已準備，請返回頁面重新撳課堂按鈕並播放。');
+      result.stopped?'已停止深入偵測。':'已準備，請返回頁面重新按課堂按鈕並播放。');
   });
 }
